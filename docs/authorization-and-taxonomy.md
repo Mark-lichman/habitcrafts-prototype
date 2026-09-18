@@ -66,7 +66,7 @@ Everything absent from this table is denied.
 | Actor | Action | Condition |
 |---|---|---|
 | Creator | create/read/update/delete a Source | `source.creatorId === actor` |
-| Creator | bind a Source into a Practice | owns the Source, and `rightsConfirmed` |
+| Creator | turn a Source into a Practice | owns the Source, and `rightsConfirmed` |
 | Creator | read/edit/regenerate/remove a card | owns the Practice |
 | Creator | publish a Practice | owns it **and** `readyToPublish()` |
 | Creator | read `studioStats` / `ptrSeries` | owns it **and** cohort floor met (A5.2) |
@@ -203,7 +203,7 @@ roughly twenty points. A card passes only if all seven pass.
 | 4 | **Cued** | No prompt or trigger |
 | 5 | **Minimal** | Not doable on the worst day |
 | 6 | **Distinct** | Restates another card in the same Practice |
-| 7 | **In scope** | Derived from a different source than the one bound |
+| 7 | **In scope** | Derived from a different source than the one uploaded |
 
 **Check 2 is the one that has already burned us.** Granola, on this exact task
 shape of extraction over uploaded content, handed the moderator's line to a
@@ -241,7 +241,7 @@ Review rules, in the style of `production-path.md` §5.
 - **Authorization branching on `code`, `author` or `sourceId`.** See A2.
 - **A creator-facing selector that returns an enrolment row.** See A3.
 - **A second definition of what a habit is.** There is one, B1, and the judge
-  prompt, the Bindery UI copy and the taxonomy must all cite it. Two definitions
+  prompt, Sources UI copy and the taxonomy must all cite it. Two definitions
   is how the eval target starts moving underneath the numbers.
 - **A card reaching a learner without a `sourceRef`.** Already asserted; keep it.
 

@@ -1,6 +1,6 @@
 /* ============================================================================
-   HabitCrafts — views/bindery-review.js
-   THE BINDERY, STEP 4.  #/bindery/:id/review                        [#5] [#8]
+   HabitCrafts — views/sources-review.js
+   SOURCES, STEP 4.  #/sources/:id/review                        [#5] [#8]
 
    The screen the whole creator experiment rests on. A draft Practice, week by
    week, with every generated line traceable to the page it came from and every
@@ -161,7 +161,7 @@ function publishPanel(practice) {
           </p>
         </div>` : ''}
 
-      <div class="bind-actions">
+      <div class="source-actions">
         <button class="btn btn--gold" type="button" data-publish ${ready ? '' : 'disabled'}>
           ${flag('priceOnPublish') ? 'Publish for $99/month' : 'Publish'}
         </button>
@@ -185,11 +185,11 @@ export function render(params) {
     <div class="page">
       <a class="page-back" href="#/library">${icon('arrow-back', 'icon--sm')} Library</a>
 
-      <ol class="bind-steps" aria-label="Bindery progress">
-        <li class="bind-steps__step is-done">Bring a source</li>
-        <li class="bind-steps__step is-done">Choose what to make</li>
-        <li class="bind-steps__step is-done">Bind</li>
-        <li class="bind-steps__step" aria-current="step">Review and publish</li>
+      <ol class="source-steps" aria-label="Sources progress">
+        <li class="source-steps__step is-done">Bring a source</li>
+        <li class="source-steps__step is-done">Choose what to make</li>
+        <li class="source-steps__step is-done">Build</li>
+        <li class="source-steps__step" aria-current="step">Review and publish</li>
       </ol>
 
       <header class="page-head">
@@ -239,8 +239,8 @@ function notFound() {
       <a class="page-back" href="#/library">${icon('arrow-back', 'icon--sm')} Library</a>
       <div class="empty-state">
         <p class="empty-state__title">That draft is gone</p>
-        <p class="empty-state__body t-body">Drafts live in the session. Bind the source again to pick it back up.</p>
-        <a class="btn btn--primary" href="#/bindery">Open the Bindery</a>
+        <p class="empty-state__body t-body">Drafts live in the session. Upload the source again to pick it back up.</p>
+        <a class="btn btn--primary" href="#/sources">Upload a source</a>
       </div>
     </div>`;
 }

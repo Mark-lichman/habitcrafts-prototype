@@ -1,7 +1,7 @@
 /* ============================================================================
    HabitCrafts — views/onboarding.js
    THE WELCOME TOUR. Three paged slides, then into the app — four where the
-   experiment's front door is the Bindery, because there the upload leads.
+   experiment's front door is Sources, because there the upload leads.
 
    `meta.chrome = false` is what removes the nav: app.js reads it, sets
    `data-chrome="none"` on the shell and hides the nav root, so the bottom bar,
@@ -144,7 +144,7 @@ function slide(item, i, total, offset = 0) {
 /* --------------------------------------------------------------------------
    THE UPLOAD STEP — slide 1 wherever a source is the point.
 
-   E1 and E3 both declare `entry: '/bindery'`, but the only path a new account
+   E1 and E3 both declare `entry: '/sources'`, but the only path a new account
    actually takes was signup → onboarding → a hardcoded #/home. So the two
    experiments whose whole hypothesis is "bring a source" opened on a habits
    dashboard with no source in it, and `bringYourOwn` — documented in config as
@@ -159,13 +159,13 @@ function slide(item, i, total, offset = 0) {
    Back / Next, the arrow keys and the roving tabindex all pick up a fourth
    slide with no new JS.
 
-   The dropzone is `.bind-drop`, the SAME component the Bindery's step 1 uses,
-   and its button leaves for #/bindery rather than reimplementing the pipeline.
+   The dropzone is `.source-drop`, the SAME component Sources step 1 uses,
+   and its button leaves for #/sources rather than reimplementing the pipeline.
    The front door is a door, not a second room. [#5]
 -------------------------------------------------------------------------- */
 
 function uploadSlide(total) {
-  /* Matches bindery.js's own split: a creator is asked about their book, a
+  /* Matches sources.js's own split: a creator is asked about their book, a
      consumer about their own reading. Same pipeline after step 1. */
   const [title, body] = flag('bringYourOwn')
     ? ['What are you reading right now?',
@@ -176,22 +176,22 @@ function uploadSlide(total) {
   return html`
     <section class="ob-slide" data-ob-slide="1" aria-labelledby="ob-upload-h">
       <div class="ob-slide__art">
-        <a class="bind-drop" href="#/bindery" aria-describedby="ob-drop-help">
-          <svg class="bind-sheet" viewBox="0 0 96 120" aria-hidden="true">
-            <path class="bind-sheet__page" d="M12 6h56l16 16v92H12z"/>
-            <path class="bind-sheet__fold" d="M68 6v16h16"/>
-            <path class="bind-sheet__rule" d="M26 46h44M26 60h44M26 74h30"/>
+        <a class="source-drop" href="#/sources" aria-describedby="ob-drop-help">
+          <svg class="source-sheet" viewBox="0 0 96 120" aria-hidden="true">
+            <path class="source-sheet__page" d="M12 6h56l16 16v92H12z"/>
+            <path class="source-sheet__fold" d="M68 6v16h16"/>
+            <path class="source-sheet__rule" d="M26 46h44M26 60h44M26 74h30"/>
           </svg>
-          <span class="bind-drop__title">Drop a PDF here</span>
-          <span class="bind-drop__sub t-body-sm">or choose a sample</span>
+          <span class="source-drop__title">Drop a PDF here</span>
+          <span class="source-drop__sub t-body-sm">or choose a sample</span>
         </a>
       </div>
       <div class="ob-slide__text">
         <h1 id="ob-upload-h" class="ob-slide__title">${title}</h1>
         <p class="ob-slide__body t-body-lg">${body}</p>
         <p id="ob-drop-help" class="visually-hidden">
-          Opens the Bindery. The prototype does not read real files; a sample
-          binds the same pipeline with fixture content.
+          Opens Sources. The prototype does not read real files; a sample
+          runs the same pipeline with fixture content.
         </p>
         <p class="visually-hidden">Slide 1 of ${total}</p>
       </div>
@@ -201,7 +201,7 @@ function uploadSlide(total) {
 export function render() {
   const slides = store.data.onboarding;
 
-  /* Upload leads wherever the experiment's front door is the Bindery. E1 is
+  /* Upload leads wherever the experiment's front door is Sources. E1 is
      `publishing`, E3 is `bringYourOwn`; E2 and the base app have neither. */
   const uploadFirst = flag('publishing') || flag('bringYourOwn');
   const total = slides.length + (uploadFirst ? 1 : 0);

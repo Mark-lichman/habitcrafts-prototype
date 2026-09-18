@@ -79,8 +79,8 @@ const ROUTES = [
      Keeping the table constant means a link into an experiment surface always
      resolves — it explains itself instead of silently falling back to Home,
      which is what a route table that changed shape would do. */
-  { path: '/bindery',            load: () => import('./views/bindery.js') },
-  { path: '/bindery/:id/review', load: () => import('./views/bindery-review.js') },
+  { path: '/sources',            load: () => import('./views/sources.js') },
+  { path: '/sources/:id/review', load: () => import('./views/sources-review.js') },
   { path: '/practice/:id',       load: () => import('./views/practice.js') },
   { path: '/studio',             load: () => import('./views/studio.js') },
   { path: '/spaces',             load: () => import('./views/spaces.js') },

@@ -4461,7 +4461,7 @@ body:has(.devbar) .page { padding-block-end: 128px; }
 
 
 /* ############################################################################
-   X1. THE KNOWLEDGE LAYER — Bindery, Practice, Studio, Spaces
+   X1. THE KNOWLEDGE LAYER — Sources, Practice, Studio, Spaces
    Appended for the business-model experiment simulations (issues #5–#9).
    APPEND-ONLY and self-contained: it modifies nothing above this line and
    depends on no rule's position. Semantic --c-* tokens only, no new literal
@@ -4582,14 +4582,14 @@ body:has(.devbar) .page { padding-block-end: 128px; }
 
 
 /* ============================================================================
-   X1.2 THE BINDERY — steps 1 and 2
+   X1.2 SOURCES — steps 1 and 2
    ========================================================================= */
 
-.bindery { margin-block-start: var(--space-24); }
+.sources { margin-block-start: var(--space-24); }
 
 /* The step rail. Numbered by counter rather than by hand so a step cannot be
    inserted with the wrong label. */
-.bind-steps {
+.source-steps {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-8) var(--space-16);
@@ -4599,7 +4599,7 @@ body:has(.devbar) .page { padding-block-end: 128px; }
   list-style: none;
 }
 
-.bind-steps__step {
+.source-steps__step {
   counter-increment: bindstep;
   font-size: var(--fs-body-sm);
   line-height: var(--lh-body-sm);
@@ -4609,7 +4609,7 @@ body:has(.devbar) .page { padding-block-end: 128px; }
   gap: var(--space-8);
 }
 
-.bind-steps__step::before {
+.source-steps__step::before {
   content: counter(bindstep);
   inline-size: 20px;
   block-size: 20px;
@@ -4621,20 +4621,20 @@ body:has(.devbar) .page { padding-block-end: 128px; }
   font-weight: var(--fw-label);
 }
 
-.bind-steps__step.is-done { color: var(--c-sage-700); }
+.source-steps__step.is-done { color: var(--c-sage-700); }
 
-.bind-steps__step.is-done::before {
+.source-steps__step.is-done::before {
   content: "✓";
   border-color: var(--c-sage-500);
   color: var(--c-sage-700);
 }
 
-.bind-steps__step[aria-current="step"] {
+.source-steps__step[aria-current="step"] {
   color: var(--c-ink-strong);
   font-weight: var(--fw-label);
 }
 
-.bind-steps__step[aria-current="step"]::before {
+.source-steps__step[aria-current="step"]::before {
   border-color: var(--c-brand-600);
   color: var(--c-brand-600);
 }
@@ -4645,7 +4645,7 @@ body:has(.devbar) .page { padding-block-end: 128px; }
    convention; this app's ground rule is that everything you look at is paper.
    It presses like every other object.                                      */
 
-.bind-desk {
+.source-desk {
   display: grid;
   place-items: center;
   padding: var(--space-32) var(--space-16);
@@ -4653,7 +4653,7 @@ body:has(.devbar) .page { padding-block-end: 128px; }
   border-radius: var(--radius-lg);
 }
 
-.bind-drop {
+.source-drop {
   display: grid;
   justify-items: center;
   gap: var(--space-8);
@@ -4668,37 +4668,37 @@ body:has(.devbar) .page { padding-block-end: 128px; }
     border-color var(--dur-quick) var(--ease-standard);
 }
 
-.bind-drop:hover { border-color: var(--c-brand-400); }
-.bind-drop:active { transform: scale(0.97); }
+.source-drop:hover { border-color: var(--c-brand-400); }
+.source-drop:active { transform: scale(0.97); }
 
-.bind-drop:focus-visible {
+.source-drop:focus-visible {
   outline: var(--stroke-focus) solid var(--c-border-focus);
   outline-offset: 3px;
 }
 
-.bind-drop__title {
+.source-drop__title {
   font-size: var(--fs-body-lg);
   font-weight: var(--fw-h3);
   color: var(--c-ink-strong);
 }
 
-.bind-sheet { inline-size: 64px; block-size: 80px; }
+.source-sheet { inline-size: 64px; block-size: 80px; }
 
-.bind-sheet__page {
+.source-sheet__page {
   fill: var(--c-surface);
   stroke: var(--c-illus-line);
   stroke-width: 2;
   stroke-linejoin: round;
 }
 
-.bind-sheet__fold {
+.source-sheet__fold {
   fill: none;
   stroke: var(--c-illus-line);
   stroke-width: 2;
   stroke-linejoin: round;
 }
 
-.bind-sheet__rule {
+.source-sheet__rule {
   fill: none;
   stroke: var(--c-brand-300);
   stroke-width: 2;
@@ -4707,29 +4707,29 @@ body:has(.devbar) .page { padding-block-end: 128px; }
 
 /* --- the samples --------------------------------------------------------- */
 
-.bind-samples {
+.source-samples {
   display: grid;
   gap: var(--space-12);
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   margin-block-end: var(--space-24);
 }
 
-.bind-sample {
+.source-sample {
   display: grid;
   gap: var(--space-4);
   text-align: start;
   align-content: start;
 }
 
-.bind-sample__kind { color: var(--c-ink-subtle); }
-.bind-sample__blurb { color: var(--c-ink-muted); }
+.source-sample__kind { color: var(--c-ink-subtle); }
+.source-sample__blurb { color: var(--c-ink-muted); }
 
-.bind-rights {
+.source-rights {
   margin-block: var(--space-24);
   align-items: start;
 }
 
-.bind-actions {
+.source-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-12);
@@ -4738,7 +4738,7 @@ body:has(.devbar) .page { padding-block-end: 128px; }
 
 /* --- step 2: the outputs ------------------------------------------------- */
 
-.bind-source-row {
+.source-row {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -4746,18 +4746,18 @@ body:has(.devbar) .page { padding-block-end: 128px; }
   margin-block-end: var(--space-16);
 }
 
-.bind-source-row .btn { margin-inline-start: auto; }
+.source-row .btn { margin-inline-start: auto; }
 
-.bind-opts { margin-block-end: var(--space-16); }
+.source-opts { margin-block-end: var(--space-16); }
 
-.bind-warn {
+.source-warn {
   margin-block-start: var(--space-12);
   color: var(--c-clay-600);
 }
 
 
 /* ============================================================================
-   X1.3 BINDING — the no-spinner rule, built
+   X1.3 BUILDING — the no-spinner rule, built
 
    The one place in the app where a loading state could wreck the calm. What is
    here instead is determinate: a real meter over named stages, and the sheet
@@ -4770,47 +4770,47 @@ body:has(.devbar) .page { padding-block-end: 128px; }
    is dropped. The information survives, the movement does not [B §3.6].
    ========================================================================= */
 
-.bind-binding {
+.source-building {
   display: grid;
   justify-items: center;
   gap: var(--space-16);
   text-align: center;
 }
 
-.bind-signatures { inline-size: 200px; block-size: 120px; }
+.source-pages { inline-size: 200px; block-size: 120px; }
 
-.bind-sig {
+.source-page {
   transform-origin: left center;
   transform: rotateY(0deg);
   transition: opacity var(--dur-base) var(--ease-standard);
   opacity: 0.35;
 }
 
-.bind-sig.is-folded { opacity: 1; }
+.source-page.is-folded { opacity: 1; }
 
-.bind-sig__leaf {
+.source-page__leaf {
   fill: var(--c-surface);
   stroke: var(--c-illus-line);
   stroke-width: 2;
   stroke-linejoin: round;
 }
 
-.bind-sig.is-folded .bind-sig__leaf { fill: var(--c-brand-100); }
+.source-page.is-folded .source-page__leaf { fill: var(--c-brand-100); }
 
-.bind-sig__spine {
+.source-page__spine {
   stroke: var(--c-brand-400);
   stroke-width: 2.5;
   stroke-linecap: round;
 }
 
-.bind-binding__stage {
+.source-building__stage {
   color: var(--c-ink-strong);
   min-block-size: var(--lh-body);
 }
 
-.bind-binding .week-meter { inline-size: min(420px, 100%); }
+.source-building .week-meter { inline-size: min(420px, 100%); }
 
-.bind-binding__note { max-inline-size: 46ch; }
+.source-building__note { max-inline-size: 46ch; }
 
 
 /* ============================================================================
@@ -4819,7 +4819,7 @@ body:has(.devbar) .page { padding-block-end: 128px; }
    The one genuinely new component the experiments create. It appears on every
    generated card in every experiment, and it is the mechanism the whole
    business rests on: an author, an operator or a reader believing that what
-   came out of the Bindery is faithful to what went in.
+   came out of the Sources is faithful to what went in.
 
    QUIET AT REST. It must not compete with the lesson title — this is a
    citation, not a call to action. It is also the first thing that will be
@@ -4900,7 +4900,7 @@ body:has(.devbar) .page { padding-block-end: 128px; }
    X1.5 DRAFT CARDS — review, step 4
 
    Draft is a MATERIAL state, not a badge. Unbound paper: a stitched edge where
-   the binding will go, the edit affordance live at rest rather than on hover.
+   the build will go, the edit affordance live at rest rather than on hover.
 
    Hover-to-edit was rejected outright. It does not exist on a phone, and this
    flow has to work there; and an author who cannot tell at a glance which words
@@ -5306,9 +5306,9 @@ body:has(.devbar) .page { padding-block-end: 128px; }
    direction outright, and there is deliberately no style here that could.
    ========================================================================= */
 
-.bind-wall { text-align: center; }
+.source-wall { text-align: center; }
 
-.bind-wall__title {
+.source-wall__title {
   font-size: var(--fs-h1);
   line-height: var(--lh-h1);
   font-weight: var(--fw-h1);
@@ -5317,13 +5317,13 @@ body:has(.devbar) .page { padding-block-end: 128px; }
   text-wrap: balance;
 }
 
-.bind-wall__body {
+.source-wall__body {
   color: var(--c-hero-ink-muted);
   margin: var(--space-12) auto 0;
   max-inline-size: 52ch;
 }
 
-.bind-wall__price {
+.source-wall__price {
   font-size: var(--fs-display);
   line-height: var(--lh-display);
   font-weight: var(--fw-display);
@@ -5331,11 +5331,11 @@ body:has(.devbar) .page { padding-block-end: 128px; }
   margin-block-start: var(--space-24);
 }
 
-.bind-wall__price span { color: var(--c-hero-ink-muted); }
+.source-wall__price span { color: var(--c-hero-ink-muted); }
 
-.bind-wall__alt { display: block; color: var(--c-hero-ink-muted); }
+.source-wall__alt { display: block; color: var(--c-hero-ink-muted); }
 
-.bind-wall .bind-actions { justify-content: center; }
+.source-wall .source-actions { justify-content: center; }
 
 .join-form { margin-block-end: var(--space-24); }
 
@@ -5363,23 +5363,23 @@ body:has(.devbar) .page { padding-block-end: 128px; }
    ========================================================================= */
 
 @media (prefers-reduced-motion: reduce) {
-  .bind-drop,
+  .source-drop,
   .prov,
   .prac-check__opt { transition: none; }
 
-  .bind-drop:active,
+  .source-drop:active,
   .prov:active,
   .prac-check__opt:active { transform: none; }
 
-  .bind-sig { transition: none; }
+  .source-page { transition: none; }
 }
 
-[data-motion="reduce"] .bind-drop,
+[data-motion="reduce"] .source-drop,
 [data-motion="reduce"] .prov,
 [data-motion="reduce"] .prac-check__opt,
-[data-motion="reduce"] .bind-sig { transition: none; }
+[data-motion="reduce"] .source-page { transition: none; }
 
-[data-motion="reduce"] .bind-drop:active,
+[data-motion="reduce"] .source-drop:active,
 [data-motion="reduce"] .prov:active,
 [data-motion="reduce"] .prac-check__opt:active { transform: none; }
 

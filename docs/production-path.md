@@ -105,7 +105,7 @@ One module knows which product is running. In the prototype it is which
 business-model experiment is being simulated; in production it is feature flags.
 They are the same thing, which is the point.
 
-A view asks `flag('bindery')`. **No view asks which experiment is running** — the
+A view asks `flag('sources')`. **No view asks which experiment is running** — the
 only legitimate readers of the experiment id are the nav painter and the switcher
 itself. That rule is what keeps this from becoming the `if (isE1)` sprawl the
 module exists to prevent.
@@ -143,7 +143,7 @@ all of it is work.
    corpora. Production replaces the body of that one function with an API call.
    Its signature — `(source, outputs, prompt) → weeks` — is the thing that was
    designed to survive, and it does.
-3. **File ingestion.** The Bindery's drop target does not read files, deliberately.
+3. **File ingestion.** Sources's drop target does not read files, deliberately.
 4. **Validation.** The prototype does none, by documented decision. Every mutation
    in `store.js` currently trusts its caller.
 5. **A build step, but only if measurement asks for it.** There is none today, and

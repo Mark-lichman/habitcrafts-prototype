@@ -25,7 +25,7 @@
 import * as store from '../store.js';
 import * as router from '../router.js';
 import { prefillFrom } from './create.js';
-import { provenance } from './bindery-review.js';
+import { provenance } from './sources-review.js';
 import { html, icon, on, plural } from '../ui.js';
 
 export const meta = {

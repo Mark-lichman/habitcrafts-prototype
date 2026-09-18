@@ -8,7 +8,7 @@
    store is the only thing views talk to.
 
    ------------------------------------------------------------------------
-   WHY THE SOURCES ARE INVENTED BOOKS
+   WHY SOURCES ARE INVENTED BOOKS
    ------------------------------------------------------------------------
    The business case behind E1 is written against a real book (see issue #2).
    The prototype is not, and deliberately so.
@@ -50,7 +50,7 @@ function isoDaysAgo(n) {
 
 /* --------------------------------------------------------------------------
    SOURCES
-   What a person brought to the Bindery. `pages` and `chapters` exist so the
+   What a person uploaded. `pages` and `chapters` exist so the
    provenance line has something real to point at within the fixture.
 -------------------------------------------------------------------------- */
 
@@ -64,7 +64,7 @@ export const sources = [
     blurb: 'A book about building things that outlast the quarter they were started in.',
     addedAt: isoDaysAgo(21),
     rightsConfirmed: true,
-    /* Which canned lesson set the Bindery produces from this source. */
+    /* Which canned lesson set the pipeline produces from this source. */
     corpus: 'longgame',
   },
   {
@@ -424,7 +424,7 @@ const CORPORA = {
 
 /* --------------------------------------------------------------------------
    THE CONVERSION
-   What the Bindery runs at step 3. In production this is a model call behind
+   What Sources runs at step 3. In production this is a model call behind
    an API; the signature is the part that matters and it does not change.
 
    `outputs`  { lessons, checks, habits } — the three toggles [#5]
@@ -497,7 +497,7 @@ export function convert(source, outputs, prompt) {
   return weeks;
 }
 
-/** Titles offered in the Bindery's picker when nothing has been uploaded. */
+/** Titles offered in Sources picker when nothing has been uploaded. */
 export const SAMPLE_UPLOADS = [
   {
     title: 'The Long Game',
@@ -520,7 +520,7 @@ export const SAMPLE_UPLOADS = [
 /* --------------------------------------------------------------------------
    THE PUBLISHED PRACTICE
    One already exists so the Studio, the reader and the Spaces cohort have
-   something to show before anyone has run the Bindery.
+   something to show before anyone has uploaded anything.
 -------------------------------------------------------------------------- */
 
 export const practices = [

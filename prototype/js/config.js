@@ -13,13 +13,13 @@
         Nothing else in the codebase has to change.
 
    That is the whole reason this file exists rather than `if (experiment ===
-   'creator')` scattered through eleven views. A view asks `flag('bindery')`;
+   'creator')` scattered through eleven views. A view asks `flag('sources')`;
    it never asks which experiment is running. Views that read the experiment id
    directly are a bug — the only legitimate readers are the nav painter and the
    switcher itself.
 
    READ THIS BEFORE ADDING A FLAG. A flag is a noun describing a capability the
-   product either has or does not ("bindery", "paywall"). It is never a
+   product either has or does not ("sources", "paywall"). It is never a
    proper noun for an experiment ("isE1"), because that is the conditional this
    file exists to delete.
    ========================================================================= */
@@ -95,7 +95,7 @@ export const EXPERIMENTS = {
     label: 'E1 · Creators',
     short: 'E1',
     persona: 'You are an author with a book and an audience you can reach.',
-    entry: '/bindery',
+    entry: '/sources',
     hypothesis:
       'Authors, speakers and coaches are willing to pay for an app that helps ' +
       'their audience convert knowledge into daily practice.',
@@ -104,7 +104,7 @@ export const EXPERIMENTS = {
       { id: 'studio', href: '#/studio', icon: 'rosette', label: 'Studio' },
     ],
     flags: {
-      bindery: true,        /* the source → Practice pipeline */
+      sources: true,        /* the source → Practice pipeline */
       studio: true,         /* the author dashboard */
       publishing: true,     /* a Practice can be published to an audience */
       priceOnPublish: true, /* the money moment sits at publish, not at upload */
@@ -125,7 +125,7 @@ export const EXPERIMENTS = {
       { id: 'spaces', href: '#/spaces', icon: 'shield', label: 'Spaces' },
     ],
     flags: {
-      bindery: true,
+      sources: true,
       spaces: true,         /* joined community container */
       roster: true,         /* CSV + magic link, explicitly NOT SSO — see #7 */
       cohort: true,         /* what the rest of the cohort is practising */
@@ -138,14 +138,14 @@ export const EXPERIMENTS = {
     label: 'E3 · Consumers',
     short: 'E3',
     persona: 'You are a learner who reads a lot and applies almost none of it.',
-    entry: '/bindery',
+    entry: '/sources',
     hypothesis:
       'General consumer learners are a reachable audience and are searching for ' +
       'a tool to help them turn their learnings into practice.',
     ticket: 4,
     nav: [],
     flags: {
-      bindery: true,
+      sources: true,
       bringYourOwn: true,   /* the five-minute single-source path in onboarding */
       plusPaywall: true,    /* HabitCrafts Plus — the wall sits on conversion */
     },
@@ -195,7 +195,7 @@ export function experimentId() {
 /**
  * Is a capability on?
  *
- *     if (flag('bindery')) { … }
+ *     if (flag('sources')) { … }
  *
  * Unknown flags are false, so a view can reference a capability that only one
  * configuration has without guarding for the others.
@@ -234,10 +234,10 @@ export function entryRoute() {
 const ROUTE_FLAGS = {
   '/studio': 'studio',
   '/spaces': 'spaces',
-  '/bindery': 'bindery',
-  '/bindery/:id/review': 'bindery',
-  '/practice/:id': 'bindery',
-  '/join': 'bindery',
+  '/sources': 'sources',
+  '/sources/:id/review': 'sources',
+  '/practice/:id': 'sources',
+  '/join': 'sources',
 };
 
 /** Is this route's capability on in the active configuration? */

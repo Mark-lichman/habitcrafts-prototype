@@ -2,7 +2,7 @@
    HabitCrafts — views/studio.js
    THE AUTHOR DASHBOARD.  #/studio                                       [#6]
 
-   THIS, NOT THE BINDERY, IS WHAT A CREATOR IS PAYING FOR. The Bindery is the
+   THIS, NOT SOURCES, IS WHAT A CREATOR IS PAYING FOR. Sources is the
    mechanism; the Studio is the product. What an author is buying is proof
    their book changed behaviour — something no publisher, no retailer dashboard
    and no course platform gives them today.
@@ -137,7 +137,7 @@ function draftRow(p) {
   const ready = store.readyToPublish(p);
   return html`
     <li>
-      <a class="card card--interactive studio-draft" href="#/bindery/${p.id}/review">
+      <a class="card card--interactive studio-draft" href="#/sources/${p.id}/review">
         <span class="t-label draft-flag">Draft</span>
         <span class="t-h3">${p.title}</span>
         <span class="t-body-sm t-muted">
@@ -167,7 +167,7 @@ export function render() {
             What happened to your readers after they closed the book.
           </p>
         </div>
-        <a class="btn btn--primary" href="#/bindery">Bind a source</a>
+        <a class="btn btn--primary" href="#/sources">Upload a source</a>
       </header>
 
       ${drafts.length ? html`
@@ -187,10 +187,10 @@ export function render() {
             </svg>
             <p class="empty-state__title">Nothing published yet</p>
             <p class="empty-state__body t-body">
-              Bind a source, read every week of it, and publish. The numbers
+              Upload a source, read every week of it, and publish. The numbers
               start the day your first reader joins.
             </p>
-            <a class="btn btn--primary" href="#/bindery">Open the Bindery</a>
+            <a class="btn btn--primary" href="#/sources">Upload a source</a>
           </div>`}
     </div>`);
 }

@@ -1027,13 +1027,13 @@ the app that was here before.
 business-model experiment is being simulated; in production it means feature
 flags. Same mechanism.
 
-A view asks `flag('bindery')`. **A view never asks which experiment is running.**
+A view asks `flag('sources')`. **A view never asks which experiment is running.**
 The only legitimate readers of `experimentId()` are the nav painter and the
 switcher itself — everything else is a capability question, and asking it the
 other way is how you get `if (isE1)` in eleven files, which is the thing this
 module exists to delete.
 
-Flags in use: `bindery`, `studio`, `publishing`, `priceOnPublish`, `spaces`,
+Flags in use: `sources`, `studio`, `publishing`, `priceOnPublish`, `spaces`,
 `roster`, `cohort`, `memberPaywall`, `bringYourOwn`, `plusPaywall`.
 
 **`js/persistence.js` — where the data lives.** `store.js` no longer knows.
@@ -1149,8 +1149,8 @@ renders that as an absence, never as a zero.
 ### 13.7 New routes and views
 
 ```
-#/bindery              views/bindery.js         steps 1–3, module-local draft
-#/bindery/:id/review   views/bindery-review.js  step 4 + the provenance component
+#/sources              views/sources.js         steps 1–3, module-local draft
+#/sources/:id/review   views/sources-review.js  step 4 + the provenance component
 #/practice/:id         views/practice.js        the reader's side
 #/studio               views/studio.js          the author dashboard (E1)
 #/spaces               views/spaces.js          the community container (E2)
@@ -1162,8 +1162,8 @@ and render an unavailable state. A link into an experiment surface therefore
 always resolves and explains itself, instead of silently falling back to Home
 the way a route table that changed shape would.
 
-`views/library.js` gained a `practiceBand()`, gated on `flag('bindery')`, so the
-Bindery has a door in the product and not only a URL.
+`views/library.js` gained a `practiceBand()`, gated on `flag('sources')`, so the
+Sources has a door in the product and not only a URL.
 
 `views/create.js` gained `fromPractice` / `fromLesson` on its draft: the bridge
 carries attribution through the workbench so the crossing can be recorded on
@@ -1174,10 +1174,10 @@ save, whatever the reader edits the habit into.
 | Classes | What |
 |---|---|
 | `.xbar` `__row` `__legend` `__group` `__btn` `__persona` `__hypothesis` | the experiment switcher (scaffolding) |
-| `.bind-steps` `__step` · `.bind-desk` · `.bind-drop` `__title` `__sub` · `.bind-sheet` `__page` `__fold` `__rule` | Bindery step 1 |
-| `.bind-samples` · `.bind-sample` `__kind` `__title` `__author` `__blurb` · `.bind-rights` · `.bind-actions` | the source picker |
-| `.bind-source-row` · `.bind-opts` · `.bind-warn` | step 2 |
-| `.bind-binding` `__stage` `__note` · `.bind-signatures` · `.bind-sig` `__leaf` `__spine` | step 3 — the no-spinner rule |
+| `.source-steps` `__step` · `.source-desk` · `.source-drop` `__title` `__sub` · `.source-sheet` `__page` `__fold` `__rule` | Sources step 1 |
+| `.source-samples` · `.source-sample` `__kind` `__title` `__author` `__blurb` · `.source-rights` · `.source-actions` | the source picker |
+| `.source-row` · `.source-opts` · `.source-warn` | step 2 |
+| `.source-building` `__stage` `__note` · `.source-pages` · `.source-page` `__leaf` `__spine` | step 3 — the no-spinner rule |
 | **`.prov-wrap` · `.prov` `__icon` `__ref` `__cue` · `.prov__quote`** | **the provenance line** |
 | `.draft-flag` · `.draft-list` · `.draft-card` `__head` `__state` `__title` `__standfirst` `__len` `__actions` · `.draft-week` | draft cards |
 | `.draft-checks` `__q` `__opts` `__opt` · `.draft-habit` `__behavior` `__cue` | generated outputs in review |
@@ -1188,11 +1188,11 @@ save, whatever the reader edits the habit into.
 | `.ptr-chart` `__bar` `__base` `__target` `__target-label` | the one chart |
 | `.space` · `.space-hero` `__title` `__meta` · `.space-mine` `__row` · `.space-cohort` `__row` `__body` `__name` `__what` `__note` | Spaces |
 | `.space-invite` `__body` · `.space-upgrade` `__price` | invitations and the member arm |
-| `.bind-wall` `__title` `__body` `__price` `__alt` · `.join-form` · `.join-code` · `.join-open` `__row` | the walls and the join door |
+| `.source-wall` `__title` `__body` `__price` `__alt` · `.join-form` · `.join-code` · `.join-open` `__row` | the walls and the join door |
 
 ### 13.9 The three rules this section was most at risk of breaking
 
-**No spinner in the Bindery.** Step 3 is the one place a loading state could
+**No spinner in Sources.** Step 3 is the one place a loading state could
 wreck the calm. It is a determinate meter over named stages plus a sheet folding
 into signatures — progress that is true rather than progress that is
 entertaining. The meter is `.week-meter`, reused, because a second progress
@@ -1200,7 +1200,7 @@ language is exactly the drift these notes exist to prevent.
 
 **The binding animation is imperative, not a re-render.** `router.refresh()`
 tears a view down and rebuilds it, so a ticking meter that called it would cancel
-its own timer on the first tick. `bindery.js` renders the stage once and walks
+its own timer on the first tick. `sources.js` renders the stage once and walks
 the DOM to 100% from `mount()` — the same reason `meta.ownsCheckIn` exists.
 Elapsed time is kept on the draft rather than in the closure, so an unrelated
 store commit resumes the meter instead of restarting it.
@@ -1229,9 +1229,9 @@ uses it as the fallback when the URL names no route:
 
 ```
 none      → /home        (nothing to put in front of anyone)
-creator   → /bindery     "Turn your material into daily practice"
+creator   → /sources     "Turn your material into daily practice"
 community → /spaces      "Join your community"
-consumer  → /bindery     "What are you reading right now?"
+consumer  → /sources     "What are you reading right now?"
 ```
 
 These configurations get put in front of a stranger on a fifteen-minute call.
@@ -1253,7 +1253,7 @@ Two consequences worth knowing about:
   It is flagged in the source as a deliberate, temporary inversion.
 
 **Home was deliberately left alone.** The obvious move is a promotional band at
-the top of Home pointing at the Bindery, and it was rejected: "the homepage
+the top of Home pointing at Sources, and it was rejected: "the homepage
 clutters core tasks with shops, journeys, and premium" is a defect this redesign
 exists to fix (§10, and the research brief's audit). Adding a band to sell the
 knowledge layer would re-introduce it in the same release that fixed it. The

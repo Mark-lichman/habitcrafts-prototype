@@ -61,12 +61,12 @@ Three indexes, each rendered automatically when you open its folder. On GitHub y
 
 A preview of the working app, without the data flows. Creating a habit adds it to Home;
 checking one in advances the day arc, raises the streak, reorders the list and can fire a
-milestone. Binding a source produces a real draft Practice you have to read before you can
+milestone. Building a practice from a source produces a real draft Practice you have to read before you can
 publish it, and a habit crafted from one of its lessons is attributed back to it.
 
 Still **fixture data, in-session state, no backend, no network, no validation and no auth**
 — but the seams for all of those now exist rather than being assumed. The conversion in
-the Bindery is two hand-written corpora, not a model call.
+Sources is two hand-written corpora, not a model call.
 
 ## How to run
 
@@ -112,8 +112,8 @@ app's views are built from.
 Home · Progress · Community · Create Habit · Profile · Explore · Library · Library Detail ·
 Onboarding · Auth
 
-And the knowledge layer the experiments add — the Bindery (bring a source · choose what to
-make · bind · review and publish) · Practice reader · Studio · Spaces · Join.
+And the knowledge layer the experiments add — Sources (bring a source · choose what to
+make · build · review and publish) · Practice reader · Studio · Spaces · Join.
 
 ### Switching experiments
 
@@ -132,7 +132,7 @@ be navigated to the thing under test has been shown it rather than finding it.
 - `app.html?chrome=clean` — no switcher. **This is the URL to screenshot.**
 
 Each configuration is a set of feature flags in `prototype/js/config.js`. A view asks
-`flag('bindery')`; no view asks which experiment is running. When one of them wins, its
+`flag('sources')`; no view asks which experiment is running. When one of them wins, its
 flags become the shipping configuration and the other three are deleted.
 
 Every screen is responsive across 390 / 768 / 1280 in both light and dark. The navigation

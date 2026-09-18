@@ -1,16 +1,16 @@
 /* ============================================================================
-   HabitCrafts — views/bindery.js
-   THE BINDERY, STEPS 1–3.  #/bindery                                    [#5]
+   HabitCrafts — views/sources.js
+   SOURCES, STEPS 1–3.  #/sources                                    [#5]
 
-   You bring loose pages; it binds them into something you can keep. This is the
+   You bring loose pages; it builds them into something you can keep. This is the
    pipeline all three business-model experiments share — only the source, the
    branding and the invoice differ — so it is the one screen worth building
    properly before any of them is decided.
 
    THREE STEPS, ONE VIEW. The stage lives in module state rather than the URL
-   because a half-configured binding is not a thing anyone should be able to
+   because a half-configured build is not a thing anyone should be able to
    link to or reload into. Step 4 (review) IS addressable, because a draft is a
-   real object with a real id: it lives in bindery-review.js.
+   real object with a real id: it lives in sources-review.js.
 
    ------------------------------------------------------------------------
    THE TWO RULES THIS SCREEN EXISTS TO HOLD
@@ -21,7 +21,7 @@
 
    2. STEP 3 HAS NO SPINNER. It is the one place in the app where a "loading"
       state could wreck the calm, so the progress is determinate — a real meter
-      over real named stages, and the sheet folding into signatures beside it.
+      over real named stages, and the sheet filling in beside it.
       Paper stays quiet; the progress is honest rather than decorative.
 
    The guiding prompt (1c) is disclosed, not hidden behind a "advanced" fold.
@@ -36,7 +36,7 @@ import { SAMPLE_UPLOADS } from '../data-practices.js';
 import { html, icon, on, cls } from '../ui.js';
 
 export const meta = {
-  title: 'Bindery',
+  title: 'Sources',
   nav: null,       /* a flow, not a destination — nothing in the nav lights up */
   level: 1,        /* a push → shared-axis X in, mirrored on the way back */
 };
@@ -49,15 +49,15 @@ export const meta = {
 -------------------------------------------------------------------------- */
 
 const BLANK = {
-  stage: 'pick',            /* pick → options → binding */
+  stage: 'pick',            /* pick → options → building */
   pick: null,               /* the chosen SAMPLE_UPLOADS entry */
   rights: false,
   outputs: { lessons: true, checks: true, habits: true },
   prompt: '',
   progress: 0,              /* 0–1, drives the meter at stage 3 */
-  startedAt: 0,             /* performance.now() when binding began */
+  startedAt: 0,             /* performance.now() when the build began */
   stageLabel: '',
-  boundSource: null,
+  uploadedSource: null,
 };
 
 let draft = Object.assign({}, BLANK, { outputs: Object.assign({}, BLANK.outputs) });
@@ -76,39 +76,39 @@ export function resetDraft() {
 
 function stepPick() {
   return html`
-    <div class="bindery">
-      <ol class="bind-steps" aria-label="Bindery progress">
-        <li class="bind-steps__step" aria-current="step">Bring a source</li>
-        <li class="bind-steps__step">Choose what to make</li>
-        <li class="bind-steps__step">Bind</li>
-        <li class="bind-steps__step">Review and publish</li>
+    <div class="sources">
+      <ol class="source-steps" aria-label="Sources progress">
+        <li class="source-steps__step" aria-current="step">Upload a source</li>
+        <li class="source-steps__step">Choose what to make</li>
+        <li class="source-steps__step">Build</li>
+        <li class="source-steps__step">Review and publish</li>
       </ol>
 
-      <div class="bind-desk">
-        <button class="bind-drop" type="button" data-drop
+      <div class="source-desk">
+        <button class="source-drop" type="button" data-drop
                 aria-describedby="drop-help">
-          <svg class="bind-sheet" viewBox="0 0 96 120" aria-hidden="true">
-            <path class="bind-sheet__page" d="M12 6h56l16 16v92H12z"/>
-            <path class="bind-sheet__fold" d="M68 6v16h16"/>
-            <path class="bind-sheet__rule" d="M26 46h44M26 60h44M26 74h30"/>
+          <svg class="source-sheet" viewBox="0 0 96 120" aria-hidden="true">
+            <path class="source-sheet__page" d="M12 6h56l16 16v92H12z"/>
+            <path class="source-sheet__fold" d="M68 6v16h16"/>
+            <path class="source-sheet__rule" d="M26 46h44M26 60h44M26 74h30"/>
           </svg>
-          <span class="bind-drop__title">Drop a PDF here</span>
-          <span class="bind-drop__sub t-body-sm">or choose one below</span>
+          <span class="source-drop__title">Drop a PDF here</span>
+          <span class="source-drop__sub t-body-sm">or choose one below</span>
         </button>
         <p id="drop-help" class="visually-hidden">
-          The prototype does not read real files. Choosing a sample below binds
+          The prototype does not read real files. Choosing a sample below runs
           the same pipeline with fixture content.
         </p>
       </div>
 
       <h2 class="section-head t-label">Or start from a sample</h2>
-      <div class="bind-samples">
+      <div class="source-samples">
         ${SAMPLE_UPLOADS.map((s, i) => html`
-          <button class="card card--interactive bind-sample" type="button" data-pick="${i}">
-            <span class="bind-sample__kind t-label">${s.kind === 'pdf' ? 'PDF' : 'Community library'}</span>
-            <span class="bind-sample__title t-h3">${s.title}</span>
-            <span class="bind-sample__author t-body-sm t-muted">${s.author} · ${s.pages} pages</span>
-            <span class="bind-sample__blurb t-body-sm">${s.blurb}</span>
+          <button class="card card--interactive source-sample" type="button" data-pick="${i}">
+            <span class="source-sample__kind t-label">${s.kind === 'pdf' ? 'PDF' : 'Community library'}</span>
+            <span class="source-sample__title t-h3">${s.title}</span>
+            <span class="source-sample__author t-body-sm t-muted">${s.author} · ${s.pages} pages</span>
+            <span class="source-sample__blurb t-body-sm">${s.blurb}</span>
           </button>`)}
       </div>
 
@@ -118,7 +118,7 @@ function stepPick() {
            the whole copyright position for E1 — the creator owns or licenses
            what they upload — so it gates the Continue button rather than
            sitting decoratively beside it. [#2 §copyright] -->
-      <label class="check bind-rights">
+      <label class="check source-rights">
         <input type="checkbox" data-rights ${draft.rights ? 'checked' : ''}>
         <span class="t-body-sm">
           I own this source, or I have the rights to turn it into a practice
@@ -126,7 +126,7 @@ function stepPick() {
         </span>
       </label>
 
-      <div class="bind-actions">
+      <div class="source-actions">
         <button class="btn btn--primary" type="button" data-next
                 ${!draft.pick || !draft.rights ? 'disabled' : ''}>
           Choose what to make
@@ -165,22 +165,22 @@ function stepOptions() {
   const none = !draft.outputs.lessons && !draft.outputs.checks && !draft.outputs.habits;
 
   return html`
-    <div class="bindery">
-      <ol class="bind-steps" aria-label="Bindery progress">
-        <li class="bind-steps__step is-done">Bring a source</li>
-        <li class="bind-steps__step" aria-current="step">Choose what to make</li>
-        <li class="bind-steps__step">Bind</li>
-        <li class="bind-steps__step">Review and publish</li>
+    <div class="sources">
+      <ol class="source-steps" aria-label="Sources progress">
+        <li class="source-steps__step is-done">Upload a source</li>
+        <li class="source-steps__step" aria-current="step">Choose what to make</li>
+        <li class="source-steps__step">Build</li>
+        <li class="source-steps__step">Review and publish</li>
       </ol>
 
-      <div class="card bind-source-row">
-        <span class="bind-sample__kind t-label">${s.kind === 'pdf' ? 'PDF' : 'Community library'}</span>
+      <div class="card source-row">
+        <span class="source-sample__kind t-label">${s.kind === 'pdf' ? 'PDF' : 'Community library'}</span>
         <span class="t-h3">${s.title}</span>
         <span class="t-body-sm t-muted">${s.author} · ${s.pages} pages</span>
         <button class="btn btn--ghost btn--sm" type="button" data-back-to-pick>Change</button>
       </div>
 
-      <div class="card card--roomy bind-opts">
+      <div class="card card--roomy source-opts">
         ${OUTPUTS.map((o) => html`
           <div class="setting-row">
             <span class="setting-row__body">
@@ -197,16 +197,16 @@ function stepOptions() {
           </div>`)}
 
         ${none ? html`
-          <p class="bind-warn t-body-sm">
-            With all three off there is nothing to bind. Turn at least one on.
+          <p class="source-warn t-body-sm">
+            With all three off there is nothing to build. Turn at least one on.
           </p>` : ''}
       </div>
 
       <!-- 1c. Disclosed, not hidden. -->
       <div class="card card--roomy">
         <div class="field">
-          <label class="field__label" for="bind-prompt">Guide the conversion <span class="t-muted">(optional)</span></label>
-          <textarea class="textarea" id="bind-prompt" rows="3" data-prompt
+          <label class="field__label" for="source-prompt">Guide the conversion <span class="t-muted">(optional)</span></label>
+          <textarea class="textarea" id="source-prompt" rows="3" data-prompt
                     placeholder="Keep the language for a team-lead audience, one habit per chapter, no meditation.">${draft.prompt}</textarea>
           <p class="field__help t-body-sm">
             This changes the output, not just the tone — it sets the angle carried on
@@ -215,17 +215,17 @@ function stepOptions() {
         </div>
       </div>
 
-      <div class="bind-actions">
-        <button class="btn btn--primary" type="button" data-bind ${none ? 'disabled' : ''}>Bind it</button>
+      <div class="source-actions">
+        <button class="btn btn--primary" type="button" data-build ${none ? 'disabled' : ''}>Build it</button>
         <button class="btn btn--ghost" type="button" data-back-to-pick>Back</button>
       </div>
     </div>`;
 }
 
 /* --------------------------------------------------------------------------
-   STEP 3 — BINDING
+   STEP 3 — BUILDING
    The no-spinner rule, built. A determinate meter over named stages, and the
-   sheet folding into signatures as sections complete. `.week-meter` is reused
+   sheet filling in as sections complete. `.week-meter` is reused
    rather than reinvented: it is already the app's honest-progress component.
 -------------------------------------------------------------------------- */
 
@@ -237,42 +237,42 @@ const STAGES = [
   'Drafting the habits',
 ];
 
-function stepBinding() {
+function stepBuilding() {
   const pct = Math.round(draft.progress * 100);
-  const signatures = 5;
-  const folded = Math.floor(draft.progress * signatures);
+  const sections = 5;
+  const folded = Math.floor(draft.progress * sections);
 
   return html`
-    <div class="bindery">
-      <ol class="bind-steps" aria-label="Bindery progress">
-        <li class="bind-steps__step is-done">Bring a source</li>
-        <li class="bind-steps__step is-done">Choose what to make</li>
-        <li class="bind-steps__step" aria-current="step">Bind</li>
-        <li class="bind-steps__step">Review and publish</li>
+    <div class="sources">
+      <ol class="source-steps" aria-label="Sources progress">
+        <li class="source-steps__step is-done">Upload a source</li>
+        <li class="source-steps__step is-done">Choose what to make</li>
+        <li class="source-steps__step" aria-current="step">Build</li>
+        <li class="source-steps__step">Review and publish</li>
       </ol>
 
-      <div class="card card--roomy bind-binding">
-        <svg class="bind-signatures" viewBox="0 0 160 96" role="img"
-             aria-label="${folded} of ${signatures} sections folded">
-          ${Array.from({ length: signatures }, (_, i) => html`
-            <g class="${cls('bind-sig', i < folded && 'is-folded')}"
+      <div class="card card--roomy source-building">
+        <svg class="source-pages" viewBox="0 0 160 96" role="img"
+             aria-label="${folded} of ${sections} sections built">
+          ${Array.from({ length: sections }, (_, i) => html`
+            <g class="${cls('source-page', i < folded && 'is-folded')}"
                style="--i:${i}">
-              <path class="bind-sig__leaf" d="M${12 + i * 28} 78 L${12 + i * 28} 20 L${34 + i * 28} 20 L${34 + i * 28} 78 Z"/>
-              <path class="bind-sig__spine" d="M${12 + i * 28} 20 L${12 + i * 28} 78"/>
+              <path class="source-page__leaf" d="M${12 + i * 28} 78 L${12 + i * 28} 20 L${34 + i * 28} 20 L${34 + i * 28} 78 Z"/>
+              <path class="source-page__spine" d="M${12 + i * 28} 20 L${12 + i * 28} 78"/>
             </g>`)}
         </svg>
 
-        <p class="bind-binding__stage t-body">${draft.stageLabel}</p>
+        <p class="source-building__stage t-body">${draft.stageLabel}</p>
 
         <div class="week-meter" role="progressbar" aria-valuenow="${pct}"
-             aria-valuemin="0" aria-valuemax="100" aria-label="Binding progress">
+             aria-valuemin="0" aria-valuemax="100" aria-label="Building progress">
           <span class="week-meter__bar">
             <span class="week-meter__fill" style="inline-size:${pct}%"></span>
           </span>
           <span class="week-meter__label t-body-sm">${pct}%</span>
         </div>
 
-        <p class="t-body-sm t-muted bind-binding__note">
+        <p class="t-body-sm t-muted source-building__note">
           Every lesson is being tied back to the page it came from. That is the
           slow part, and it is the part that makes the result publishable.
         </p>
@@ -288,18 +288,18 @@ function stepBinding() {
 
 function wall() {
   return html`
-    <div class="bindery">
-      <section class="hero bind-wall">
+    <div class="sources">
+      <section class="hero source-wall">
         <p class="hero__label">HabitCrafts Plus</p>
-        <h1 class="bind-wall__title">Your first practice is free. This is your second.</h1>
-        <p class="bind-wall__body t-body">
+        <h1 class="source-wall__title">Your first practice is free. This is your second.</h1>
+        <p class="source-wall__body t-body">
           Checking in, streaks, progress and everything you have already built stay
           free forever — this wall is on turning new sources into practices, and
           nowhere near the ring.
         </p>
-        <p class="bind-wall__price">$6.99<span class="t-body-sm">/month</span>
-          <span class="t-body-sm bind-wall__alt">or $49/year</span></p>
-        <div class="bind-actions">
+        <p class="source-wall__price">$6.99<span class="t-body-sm">/month</span>
+          <span class="t-body-sm source-wall__alt">or $49/year</span></p>
+        <div class="source-actions">
           <button class="btn btn--gold" type="button" data-plus>Start Plus</button>
           <a class="btn btn--ghost" href="#/library">Not now</a>
         </div>
@@ -312,12 +312,12 @@ function wall() {
 -------------------------------------------------------------------------- */
 
 export function render() {
-  if (!flag('bindery')) return String(unavailable());
+  if (!flag('sources')) return String(unavailable());
   if (draft.stage === 'pick' && store.needsPlusToBind()) return String(page(wall(), 'Plus'));
 
   const body =
     draft.stage === 'options' ? stepOptions() :
-    draft.stage === 'binding' ? stepBinding() :
+    draft.stage === 'building' ? stepBuilding() :
     stepPick();
 
   /* Step 1's heading is the first sentence a stranger reads on a fifteen-minute
@@ -333,7 +333,7 @@ export function render() {
   const heads = {
     pick: pickHead,
     options: ['What should it make?', 'Three outputs, independent. Most sources want all three.'],
-    binding: ['Binding', 'This takes a moment, and the moment is honest.'],
+    building: ['Building', 'This takes a moment, and the moment is honest.'],
   };
   const [title, sub] = heads[draft.stage] || heads.pick;
   return String(page(body, title, sub));
@@ -357,7 +357,7 @@ function unavailable() {
   return html`
     <div class="page">
       <div class="empty-state">
-        <p class="empty-state__title">The Bindery is off in this configuration</p>
+        <p class="empty-state__title">Sources is off in this configuration</p>
         <p class="empty-state__body t-body">
           Switch to an experiment that turns it on using the control at the top
           of the screen.
@@ -372,22 +372,22 @@ function unavailable() {
 -------------------------------------------------------------------------- */
 
 export function mount(root) {
-  /* --- the binding animation ------------------------------------------
+  /* --- the building animation ------------------------------------------
      Driven imperatively against the mounted DOM, NOT by re-rendering.
 
      This is the same rule the check-in gesture follows and it matters for the
      same reason: `router.refresh()` tears the view down (destroy → render →
      mount), so a ticking meter that called refresh would cancel its own timer
      on the first tick and replace every animating node on the ones after. The
-     view renders the binding stage once at 0%; this walks it to 100%.        */
+     view renders the building stage once at 0%; this walks it to 100%.        */
   let raf = null;
-  if (draft.stage === 'binding') {
+  if (draft.stage === 'building') {
     const fill = root.querySelector('.week-meter__fill');
     const meter = root.querySelector('[role="progressbar"]');
     const pctLabel = root.querySelector('.week-meter__label');
-    const stageLabel = root.querySelector('.bind-binding__stage');
-    const sigs = Array.from(root.querySelectorAll('.bind-sig'));
-    const source = draft.boundSource;
+    const stageLabel = root.querySelector('.source-building__stage');
+    const pageEls = Array.from(root.querySelectorAll('.source-page'));
+    const source = draft.uploadedSource;
     const TOTAL = 2600;
 
     /* Elapsed time is kept on the draft, not in this closure. A store commit
@@ -403,8 +403,8 @@ export function mount(root) {
       if (stageLabel) {
         stageLabel.textContent = STAGES[Math.min(STAGES.length - 1, Math.floor(t * STAGES.length))];
       }
-      const folded = Math.floor(t * sigs.length);
-      sigs.forEach((g, i) => g.classList.toggle('is-folded', i < folded));
+      const folded = Math.floor(t * pageEls.length);
+      pageEls.forEach((g, i) => g.classList.toggle('is-folded', i < folded));
 
       if (t < 1) { raf = requestAnimationFrame(tick); return; }
 
@@ -416,7 +416,7 @@ export function mount(root) {
         prompt: draft.prompt,
       });
       resetDraft();
-      if (practice) router.go('/bindery/' + practice.id + '/review');
+      if (practice) router.go('/sources/' + practice.id + '/review');
       else router.go('/library');
     };
     raf = requestAnimationFrame(tick);
@@ -465,19 +465,19 @@ export function mount(root) {
     router.refresh();
   });
 
-  on(root, 'click', '[data-bind]', () => {
+  on(root, 'click', '[data-build]', () => {
     const box = root.querySelector('[data-prompt]');
     if (box) draft.prompt = box.value;
 
     /* The source is recorded now, with the rights confirmation the reviewer
        actually ticked — not defaulted in, which would make the checkbox
        decorative. */
-    draft.boundSource = store.addSource(Object.assign({}, draft.pick, { rightsConfirmed: true }));
-    draft.stage = 'binding';
+    draft.uploadedSource = store.addSource(Object.assign({}, draft.pick, { rightsConfirmed: true }));
+    draft.stage = 'building';
     draft.progress = 0;
     draft.startedAt = performance.now();
     draft.stageLabel = STAGES[0];
-    router.refresh();       /* renders the binding stage; its mount drives it */
+    router.refresh();       /* renders the building stage; its mount drives it */
   });
 
   /* The frame loop must not outlive the view: left running it would navigate a

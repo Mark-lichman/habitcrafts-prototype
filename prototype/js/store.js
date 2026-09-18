@@ -485,7 +485,7 @@ export function addSource(fields = {}) {
 }
 
 /**
- * Bind a source into a DRAFT Practice.
+ * Upload a source into a DRAFT Practice.
  *
  * Draft is not a default that a caller may override, and there is no
  * `publish: true` shortcut. Nothing publishes unreviewed — the author must
@@ -517,7 +517,7 @@ export function bindSource(sourceId, opts = {}) {
     weeks: convert(source, outputs, opts.prompt || ''),
   };
   state.practices.push(p);
-  commit({ type: 'practice-bind', id: p.id });
+  commit({ type: 'practice-build', id: p.id });
   return p;
 }
 
