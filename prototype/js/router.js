@@ -70,6 +70,9 @@ const ROUTES = [
   { path: '/library',     load: () => import('./views/library.js') },
   { path: '/library/:id', load: () => import('./views/library-detail.js') },
   { path: '/habit/:id',   load: () => import('./views/habit-detail.js') },
+  { path: '/coach',            load: () => import('./views/coach-today.js') },
+  { path: '/coach/clients',    load: () => import('./views/coach-clients.js') },
+  { path: '/coach/client/:id', load: () => import('./views/coach-client.js') },
   { path: '/onboarding',  load: () => import('./views/onboarding.js') },
   { path: '/auth',        load: () => import('./views/auth.js') },
 

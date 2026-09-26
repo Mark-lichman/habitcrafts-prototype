@@ -5420,3 +5420,429 @@ body:has(.devbar) .page { padding-block-end: 128px; }
 .space-door__code .field { flex: 1 1 200px; margin: 0; }
 
 .space-yours { margin-block-start: var(--space-32); }
+
+
+/* ============================================================================
+   COACH LAYER                                                   [D 2.0 §7]
+   Appended, as this file requires: nothing above is modified and no rule here
+   depends on its position relative to another. Semantic tokens only.
+
+   The one design rule this section exists to enforce is [D 2.0 §1]: the room
+   stays quiet so a single object can be loud. Only `.queue-card--loud` carries
+   a saturated fill. Everything else on these screens is chrome, and chrome
+   here sits inside the compressed band the palette was fitted to.
+   ========================================================================= */
+
+.page--coach { max-inline-size: 1180px; }
+
+.coach-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-24);
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .coach-split { grid-template-columns: minmax(0, 1fr) 320px; }
+}
+
+/* --- the queue ------------------------------------------------------------ */
+
+.queue {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.queue-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-16);
+  align-items: center;
+  padding: var(--space-16) var(--space-24);
+  background: var(--c-surface);
+  border: var(--stroke-hairline) solid var(--c-border);
+  border-radius: var(--radius-md);
+}
+
+/* THE one loud object on the screen. Rank 1 only, ever. */
+.queue-card--loud { border-inline-start: 3px solid var(--c-clay-600); }
+
+.queue-card__rank {
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  background: var(--c-canvas-sunken);
+  color: var(--c-ink-muted);
+}
+.queue-card--loud .queue-card__rank {
+  background: var(--c-clay-600);
+  color: var(--c-surface);
+}
+
+.queue-card__body { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; }
+
+.queue-card__tag {
+  margin: 0;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-ink-muted);
+}
+.queue-card--loud .queue-card__tag { color: var(--c-clay-600); }
+
+.queue-card__title {
+  margin: 0;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: 600;
+  color: var(--c-ink-strong);
+}
+
+.queue-card__evidence {
+  margin: 0;
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  color: var(--c-ink-muted);
+}
+
+.queue-card__actions { display: flex; gap: var(--space-8); align-items: center; }
+
+@media (max-width: 719px) {
+  .queue-card { grid-template-columns: auto minmax(0, 1fr); }
+  .queue-card__actions { grid-column: 1 / -1; justify-content: flex-end; }
+}
+
+/* --- the rail ------------------------------------------------------------- */
+
+.coach-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  border-radius: var(--radius-md);
+}
+.coach-panel--sunken {
+  background: var(--c-canvas-sunken);
+  border: var(--stroke-hairline) solid var(--c-border);
+}
+.coach-panel--quiet {
+  background: var(--c-surface);
+  border: var(--stroke-hairline) solid var(--c-border);
+}
+
+.fine-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+
+.fine-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--space-12);
+  align-items: center;
+  padding-block: var(--space-8);
+  text-decoration: none;
+  color: inherit;
+}
+.fine-row:hover .fine-row__name { color: var(--c-brand-600); }
+.fine-row__name {
+  font-size: var(--fs-body-sm);
+  font-weight: 500;
+  color: var(--c-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fine-row__count {
+  font-size: var(--fs-caption);
+  color: var(--c-ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rule-list {
+  margin: 0;
+  padding-inline-start: var(--space-24);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  color: var(--c-ink-muted);
+}
+.rule-list li::marker { color: var(--c-ink-subtle); }
+
+.bill-figure {
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  color: var(--c-ink-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The fence, drawn. [D 2.0 §7.3] */
+.privacy-note {
+  display: flex;
+  gap: var(--space-8);
+  align-items: flex-start;
+  margin: 0;
+  color: var(--c-ink-muted);
+}
+.privacy-note .icon { flex: none; margin-block-start: 2px; color: var(--c-ink-subtle); }
+.privacy-note--boxed {
+  padding: var(--space-12) var(--space-16);
+  border: var(--stroke-hairline) dashed var(--c-border-control);
+  border-radius: var(--radius-sm);
+}
+
+/* --- the shared kept-day drawing ------------------------------------------ */
+
+.kept-strip { display: inline-flex; gap: 2px; align-items: center; }
+.kept-cell {
+  inline-size: 8px;
+  block-size: 18px;
+  border-radius: 2px;
+  background: var(--c-canvas-sunken);
+}
+.kept-cell--kept { background: var(--c-sage-600); }
+.kept-cell--miss { background: var(--c-canvas-sunken); }
+/* Not scheduled is not a miss. A weekday habit is never marked down for a
+   Sunday, so the cell is drawn as absent rather than as a failure. */
+.kept-cell--off  { background: transparent; box-shadow: inset 0 0 0 1px var(--c-border); }
+
+.kept-strip--sm .kept-cell { inline-size: 5px; block-size: 13px; }
+.kept-strip--lg .kept-cell { inline-size: 13px; block-size: 34px; border-radius: 3px; }
+
+/* --- seats and the bill --------------------------------------------------- */
+
+.seat-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-24);
+  align-items: center;
+  justify-content: space-between;
+}
+.seat-stat { display: flex; flex-direction: column; gap: 2px; }
+.seat-stat__value {
+  font-size: var(--fs-h2);
+  line-height: 1;
+  font-weight: 600;
+  color: var(--c-ink-strong);
+  font-variant-numeric: tabular-nums;
+}
+.seat-stat__label { font-size: var(--fs-caption); color: var(--c-ink-muted); }
+.seat-strip__bill {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-end;
+  text-align: end;
+  padding: var(--space-12) var(--space-16);
+  background: var(--c-canvas-sunken);
+  border-radius: var(--radius-sm);
+}
+
+.seat-chip {
+  display: inline-block;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+/* brand-600, NOT brand-700: in Nightfall brand-700 is the hero SURFACE
+   colour, and as text on a tinted chip it lands at 1.02:1. */
+.seat-chip--active   { background: var(--c-surface-tinted); color: var(--c-brand-600); }
+.seat-chip--trial    { background: var(--c-gold-surface);   color: var(--c-gold-700); }
+.seat-chip--archived { background: var(--c-canvas-sunken);  color: var(--c-ink-muted); }
+/* Dashed, because an invitation is an outline of a seat and not a seat. */
+.seat-chip--invited {
+  background: transparent;
+  color: var(--c-ink-muted);
+  border: var(--stroke-hairline) dashed var(--c-border-control);
+  padding: 2px 7px;
+}
+
+/* --- the roster ----------------------------------------------------------- */
+
+.roster {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--c-surface);
+  border: var(--stroke-hairline) solid var(--c-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.roster-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 150px 120px 190px auto;
+  gap: var(--space-16);
+  align-items: center;
+  padding: var(--space-12) var(--space-16);
+}
+.roster-row + .roster-row { border-block-start: var(--stroke-hairline) solid var(--c-border); }
+
+.roster-row__who {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  min-inline-size: 0;
+  text-decoration: none;
+  color: inherit;
+}
+.roster-row__who:hover .roster-row__name { color: var(--c-brand-600); }
+.roster-row__names { display: flex; flex-direction: column; gap: 1px; min-inline-size: 0; }
+.roster-row__name {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--c-ink-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.roster-row__sub {
+  font-size: var(--fs-caption);
+  color: var(--c-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.roster-row__kept { display: flex; gap: var(--space-12); align-items: center; }
+.roster-row__count {
+  font-size: var(--fs-caption);
+  color: var(--c-ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.roster-row__actions { display: flex; gap: var(--space-8); justify-content: flex-end; }
+
+@media (max-width: 899px) {
+  .roster-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-8); }
+  .roster-row__where { display: none; }
+  .roster-row__kept { grid-column: 1 / -1; }
+  .roster-row__actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+
+/* --- the person ----------------------------------------------------------- */
+
+.disc {
+  flex: none;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--c-on-brand);
+  background: var(--c-brand-600);
+}
+.disc--lg { inline-size: 52px; block-size: 52px; font-size: var(--fs-body); }
+.disc--sage  { background: var(--c-sage-600); }
+.disc--clay  { background: var(--c-clay-600); }
+.disc--muted { background: var(--c-ink-muted); }
+
+.client-head {
+  display: flex;
+  gap: var(--space-16);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-block-end: var(--space-24);
+}
+.client-head__text { flex: 1 1 260px; min-inline-size: 0; }
+.client-head__actions { display: flex; gap: var(--space-8); }
+
+.goal-card { display: flex; flex-direction: column; gap: var(--space-12); }
+.goal-card__statement {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  font-weight: 600;
+  color: var(--c-ink-strong);
+  text-wrap: balance;
+}
+.goal-card__meta {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.goal-card__actions { display: flex; gap: var(--space-8); justify-content: flex-end; }
+
+.kept-headline {
+  display: flex;
+  gap: var(--space-16);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-block: var(--space-16);
+}
+.kept-headline__text { display: flex; flex-direction: column; gap: 2px; }
+.kept-headline__value {
+  font-size: var(--fs-h2);
+  line-height: 1;
+  font-weight: 600;
+  color: var(--c-ink-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.fact-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-12); }
+.fact {
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  color: var(--c-ink);
+  padding-inline-start: var(--space-16);
+  border-inline-start: 2px solid var(--c-border);
+}
+.fact--warn { border-inline-start-color: var(--c-amber-700); }
+
+/* --- proposals ------------------------------------------------------------ */
+
+.proposal-list { list-style: none; margin: 0 0 var(--space-16); padding: 0; display: flex; flex-direction: column; gap: var(--space-8); }
+.proposal {
+  display: flex;
+  gap: var(--space-16);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-12) var(--space-16);
+  background: var(--c-surface-tinted);
+  border-radius: var(--radius-sm);
+}
+.proposal__body { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+.proposal__behavior { font-size: var(--fs-body); color: var(--c-ink-strong); }
+
+.propose-form { display: flex; flex-direction: column; gap: var(--space-12); }
+.propose-form__actions,
+.invite-form__actions { display: flex; gap: var(--space-8); justify-content: flex-end; }
+.invite-form { display: flex; flex-direction: column; gap: var(--space-12); }
+.invite-form__fields { display: grid; gap: var(--space-12); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+
+/* The field a coach may NOT fill in. Locked rather than absent, because the
+   absence is the point and has to be explained where it would have been.
+   [D 2.0 §7.4] */
+.field--locked {
+  padding: var(--space-12) var(--space-16);
+  border: var(--stroke-hairline) dashed var(--c-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--c-canvas-sunken);
+}
+.field__locked-note {
+  margin: 4px 0 0;
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  color: var(--c-ink-muted);
+  font-style: italic;
+}
+
+/* An action that ends something. Never a filled red button: nothing on these
+   screens is destructive enough to shout, and archiving is reversible. */
+.btn--quiet-danger {
+  background: transparent;
+  color: var(--c-clay-600);
+  border: var(--stroke-hairline) solid var(--c-border-control);
+}
+.btn--quiet-danger:hover { background: var(--c-clay-surface); }

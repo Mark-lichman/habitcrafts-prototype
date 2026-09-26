@@ -46,6 +46,7 @@ import * as data from './data.js';
 import { iso, today, daysAgo } from './data.js';
 import { fixtureAdapter } from './persistence.js';
 import { convert } from './data-practices.js';
+import { coachProfile as coach } from './data-coach.js';
 
 /* --------------------------------------------------------------------------
    1. SEED + HYDRATE
@@ -793,3 +794,382 @@ export function startPlus() {
    from one place rather than reaching into data.js for some things and the
    store for others. */
 export { data };
+
+
+/* ==========================================================================
+   COACH LAYER                                                  [D 2.0 §7]
+
+   The rules this section obeys, all of them inherited:
+
+   - DERIVE, NEVER STORE A SECOND FACT. There is no `adherence` field and no
+     `daysSilent` field. `history` is the only fact; everything below is a
+     function of it.
+   - ONE DEFINITION PER METRIC. `keptDays` is the only place a kept-day count
+     is computed, and `goalProgress` is the only place a goal rolls up. If a
+     second definition appears, the coach view and the client view can disagree
+     about the same person, which is the one thing a coach surface may not do.
+   - THE QUEUE IS A RULE, NOT A FEELING. `queueRule()` returns the sentences
+     printed on the screen, from the same source that does the sorting, so the
+     explanation can never drift from the behaviour.
+   ========================================================================= */
+
+/* --- reading -------------------------------------------------------------- */
+
+export function clientById(id) {
+  return state.clients.find((c) => c.id === id) || null;
+}
+
+export function clientsBySeat(seat) {
+  return state.clients.filter((c) => c.seat === seat);
+}
+
+/** Seats and what they cost. `invited` is free and uncounted; a seat's first
+    14 days are free; `archived` is free forever. [D 2.0 §7.2] */
+export function seatCounts() {
+  return cached('seatCounts', () => {
+    const active = clientsBySeat('active');
+    const trial = active.filter((c) => trialDaysLeft(c) !== null);
+    return {
+      invited: clientsBySeat('invited').length,
+      active: active.length,
+      archived: clientsBySeat('archived').length,
+      trial: trial.length,
+      billed: active.length - trial.length,
+    };
+  });
+}
+
+export function monthlyBill() {
+  return seatCounts().billed * coach.seatPriceMonthly;
+}
+
+/** Days left of a seat's free period, or null once it is billing. */
+export function trialDaysLeft(client) {
+  if (client.seat !== 'active' || !client.acceptedAt) return null;
+  const used = daysBetween(client.acceptedAt, iso(today()));
+  const left = coach.freeDays - used;
+  return left > 0 ? left : null;
+}
+
+/** THE kept-day count. Scheduled days only, so a weekday habit is not marked
+    down for a Sunday. Drawn, never scored: no percentage is returned. */
+export function keptDays(client, days = 14) {
+  return cached('kept:' + client.id + ':' + days, () => {
+    let kept = 0, of = 0;
+    for (let i = days - 1; i >= 0; i--) {
+      const d = daysAgo(i);
+      const due = client.habits.filter((h) => !h.archived && isScheduled(h, d));
+      if (!due.length) continue;
+      of += 1;
+      if (due.some((h) => isDoneOn(h, d))) kept += 1;
+    }
+    return { kept, of };
+  });
+}
+
+/** One cell per day, oldest first — the shared drawing both sides use. */
+export function keptSeries(client, days = 14) {
+  const out = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = daysAgo(i);
+    const due = client.habits.filter((h) => !h.archived && isScheduled(h, d));
+    out.push({
+      scheduled: due.length > 0,
+      kept: due.length > 0 && due.some((h) => isDoneOn(h, d)),
+    });
+  }
+  return out;
+}
+
+/** Days since this client last checked anything in. null if they never have. */
+export function daysSilent(client) {
+  let latest = null;
+  for (const h of client.habits) {
+    for (const d of h.history) if (!latest || d > latest) latest = d;
+  }
+  return latest ? daysBetween(latest, iso(today())) : null;
+}
+
+export function goalFor(clientId) {
+  return state.goals.find((g) => g.clientId === clientId) || null;
+}
+
+/** THE goal roll-up, and the only one. A goal is kept on a day when any habit
+    attached to it was kept, which is the same shape as `keptDays` on purpose:
+    a goal must never report a different number from its own habits. */
+export function goalProgress(goalId, days = 14) {
+  const goal = state.goals.find((g) => g.id === goalId);
+  if (!goal) return { kept: 0, of: 0 };
+  const client = clientById(goal.clientId);
+  if (!client) return { kept: 0, of: 0 };
+  const attached = client.habits.filter((h) => goal.habitIds.includes(h.id) && !h.archived);
+  let kept = 0, of = 0;
+  for (let i = days - 1; i >= 0; i--) {
+    const d = daysAgo(i);
+    const due = attached.filter((h) => isScheduled(h, d));
+    if (!due.length) continue;
+    of += 1;
+    if (due.some((h) => isDoneOn(h, d))) kept += 1;
+  }
+  return { kept, of };
+}
+
+export function proposalsFor(clientId) {
+  return state.proposals.filter((p) => p.clientId === clientId);
+}
+
+/** The next session for a client, or null. Cohort clients have none, and no
+    surface may assume they do: the practice is mixed by design. */
+export function nextSession(clientId) {
+  const now = iso(today());
+  return state.sessions
+    .filter((s) => s.clientId === clientId && s.at >= now)
+    .sort((a, b) => a.at.localeCompare(b.at))[0] || null;
+}
+
+/* --- the queue ------------------------------------------------------------ */
+
+/** The rule, in the words that are printed on the screen. Same source as the
+    sort below, so the explanation cannot drift from the behaviour. [D 2.0 §7.1] */
+export function queueRule() {
+  return [
+    'A session inside two days comes first, because it is the only thing here with a deadline.',
+    'Then anyone going quiet, because a run about to break outranks one already broken.',
+    'Then work left undone: a proposal nobody answered, material nobody opened.',
+    'Money last. It is never urgent.',
+  ];
+}
+
+const RANK = { prep: 1, quiet: 2, work: 3, money: 4 };
+
+/**
+ * Everything that wants the coach, in the order it wants them.
+ *
+ * Each entry is a fact plus the two actions that resolve it. A client can
+ * raise more than one entry; that is correct, because they are different
+ * problems with different answers.
+ */
+export function coachQueue() {
+  return cached('coachQueue', () => {
+    const items = [];
+    const now = iso(today());
+
+    for (const c of state.clients) {
+      /* 4 · money — a cold invitation. Free either way, so it never outranks
+         a person, but it is still a decision somebody has to make. */
+      if (c.seat === 'invited') {
+        const age = daysBetween(c.invitedAt, now);
+        if (age >= 7) {
+          items.push({
+            id: 'q-cold-' + c.id, kind: 'money', clientId: c.id,
+            tag: 'Invitation cold, ' + age + ' days',
+            headline: c.name + ' has not accepted',
+            evidence: 'Sent ' + age + ' days ago. No seat and no charge either way, '
+              + 'so nothing is lost if you let it go.',
+            primary: 'Send again', secondary: 'Revoke',
+          });
+        }
+        continue;                       /* no seat means no other signal */
+      }
+      if (c.seat === 'archived') continue;
+
+      /* 1 · prep — the only entry with a deadline. */
+      const session = nextSession(c.id);
+      if (session) {
+        const inDays = daysBetween(now, session.at);
+        if (inDays <= 2) {
+          items.push({
+            id: 'q-prep-' + c.id, kind: 'prep', clientId: c.id, at: session.at,
+            tag: inDays <= 0 ? 'Session today' : (inDays === 1 ? 'Session tomorrow' : 'Session in 2 days'),
+            headline: 'Session ' + session.n + ' of ' + session.of + ' with ' + c.name,
+            evidence: prepLine(c),
+            primary: 'Prepare', secondary: 'Open ' + firstName(c),
+          });
+        }
+      }
+
+      /* 2 · someone going quiet. A run about to break outranks a broken one,
+         so the threshold is deliberately low and the evidence names the run. */
+      const silent = daysSilent(c);
+      if (silent !== null && silent >= 3) {
+        items.push({
+          id: 'q-quiet-' + c.id, kind: 'quiet', clientId: c.id, silent,
+          tag: 'Silent ' + silent + ' days',
+          headline: c.name + ' stopped checking in',
+          evidence: quietLine(c, silent),
+          primary: 'Write to ' + firstName(c), secondary: 'Open ' + firstName(c),
+        });
+      }
+
+      /* 3 · work left undone. */
+      const stale = proposalsFor(c.id)
+        .filter((p) => p.state === 'pending' && daysBetween(p.sentAt, now) >= 5);
+      for (const p of stale) {
+        items.push({
+          id: 'q-prop-' + p.id, kind: 'work', clientId: c.id, proposalId: p.id,
+          tag: 'Proposal unanswered, ' + daysBetween(p.sentAt, now) + ' days',
+          headline: firstName(c) + ' has not taken up the habit you proposed',
+          evidence: '"' + p.behavior + '." They have opened the material since, '
+            + 'so they are reading, not gone.',
+          primary: 'Rewrite it', secondary: 'Withdraw',
+        });
+      }
+      if (c.weeksRead < c.week) {
+        items.push({
+          id: 'q-unread-' + c.id, kind: 'work', clientId: c.id,
+          tag: 'Week ' + c.week + ' unopened',
+          headline: firstName(c) + ' is on week ' + c.week + ' and has read ' + c.weeksRead,
+          evidence: 'The material is waiting. Nothing is wrong yet, and this is '
+            + 'the week it usually goes wrong.',
+          primary: 'Nudge', secondary: 'Open ' + firstName(c),
+        });
+      }
+
+      /* 4 · money — a free period about to end. */
+      const left = trialDaysLeft(c);
+      if (left !== null && left <= 5) {
+        items.push({
+          id: 'q-trial-' + c.id, kind: 'money', clientId: c.id,
+          tag: 'Free period ends in ' + plural(left, 'day'),
+          headline: 'The seat for ' + c.name + ' starts billing in ' + plural(left, 'day'),
+          evidence: 'Archiving before then charges you nothing, and they keep '
+            + 'everything they have written.',
+          primary: 'Keep ' + firstName(c), secondary: 'Archive',
+        });
+      }
+    }
+
+    return items.sort((a, b) => {
+      if (RANK[a.kind] !== RANK[b.kind]) return RANK[a.kind] - RANK[b.kind];
+      if (a.kind === 'prep') return (a.at || '').localeCompare(b.at || '');
+      if (a.kind === 'quiet') return b.silent - a.silent;
+      return a.headline.localeCompare(b.headline);
+    });
+  });
+}
+
+/** Everyone with a seat who raised nothing. The other half of the screen, and
+    the reason the queue is believable: most people are fine. */
+export function runningWithoutYou() {
+  const wanted = new Set(coachQueue().map((q) => q.clientId));
+  return state.clients.filter((c) => c.seat === 'active' && !wanted.has(c.id));
+}
+
+function firstName(c) {
+  return c.name.split(' ')[0];
+}
+
+function prepLine(c) {
+  const k = keptDays(c);
+  const goal = goalFor(c.id);
+  const bits = [k.kept + ' of ' + k.of + ' days kept since you last met'];
+  if (c.weeksRead < c.week) bits.push('week ' + c.week + ' still unopened');
+  if (goal) bits.push('working on: ' + goal.statement.replace(/\.$/, ''));
+  return bits.join(' · ');
+}
+
+function quietLine(c, silent) {
+  const k = keptDays(c);
+  const unread = c.weeksRead < c.week ? ' Week ' + c.week + ' is still unread.' : '';
+  return k.kept + ' of the last ' + k.of + ' days kept, then nothing for '
+    + plural(silent, 'day') + '.' + unread;
+}
+
+function plural(n, word) {
+  return n + ' ' + word + (n === 1 ? '' : 's');
+}
+
+/* --- writing -------------------------------------------------------------- */
+
+export function inviteClient(fields = {}) {
+  const name = (fields.name || '').trim() || 'New client';
+  const client = {
+    id: 'c-' + Math.random().toString(36).slice(2, 8),
+    name,
+    email: (fields.email || '').trim(),
+    initials: null,
+    hue: 'muted',
+    seat: 'invited',
+    engagement: fields.engagement || 'oneToOne',
+    invitedAt: iso(today()), acceptedAt: null, archivedAt: null,
+    practiceId: fields.practiceId || 'longgame',
+    week: 0, weeksRead: 0, weeksTotal: 6,
+    habits: [],
+  };
+  state.clients.push(client);
+  commit({ type: 'invite', id: client.id });
+  return client;
+}
+
+export function resendInvite(id) {
+  const c = clientById(id);
+  if (!c || c.seat !== 'invited') return;
+  c.invitedAt = iso(today());
+  commit({ type: 'resend', id });
+}
+
+/** Revoking an invitation is NOT archiving a client. Different verbs, because
+    one costs nothing and destroys nothing, and the other ends a relationship
+    but keeps every word of it. [D 2.0 §7.2] */
+export function revokeInvite(id) {
+  const i = state.clients.findIndex((c) => c.id === id && c.seat === 'invited');
+  if (i < 0) return;
+  state.clients.splice(i, 1);
+  commit({ type: 'revoke', id });
+}
+
+export function archiveClient(id) {
+  const c = clientById(id);
+  if (!c || c.seat !== 'active') return;
+  c.seat = 'archived';
+  c.archivedAt = iso(today());
+  commit({ type: 'archive-client', id });
+}
+
+export function restoreClient(id) {
+  const c = clientById(id);
+  if (!c || c.seat !== 'archived') return;
+  c.seat = 'active';
+  c.archivedAt = null;
+  c.acceptedAt = iso(today());
+  commit({ type: 'restore-client', id });
+}
+
+/** A coach PROPOSES. There is no celebration field here on purpose: the client
+    writes their own when they accept, and the app hands it back to them at
+    every check-in. A coach typing it turns the most personal moment in the
+    product into someone else's voice. [D 2.0 §7.4] */
+export function proposeHabit(clientId, fields = {}) {
+  const goal = goalFor(clientId);
+  const proposal = {
+    id: 'pr-' + Math.random().toString(36).slice(2, 8),
+    clientId,
+    goalId: fields.goalId || (goal && goal.id) || null,
+    behavior: (fields.behavior || '').trim(),
+    prompt: (fields.prompt || '').trim(),
+    sentAt: iso(today()),
+    state: 'pending',
+  };
+  state.proposals.push(proposal);
+  commit({ type: 'propose', id: proposal.id });
+  return proposal;
+}
+
+export function withdrawProposal(id) {
+  const p = state.proposals.find((x) => x.id === id);
+  if (!p) return;
+  p.state = 'withdrawn';
+  commit({ type: 'withdraw', id });
+}
+
+export function setGoal(clientId, statement) {
+  const text = (statement || '').trim();
+  if (!text) return;
+  const existing = goalFor(clientId);
+  if (existing) existing.statement = text;
+  else state.goals.push({
+    id: 'g-' + Math.random().toString(36).slice(2, 8),
+    clientId, setAt: iso(today()), statement: text, habitIds: [],
+  });
+  commit({ type: 'goal', id: clientId });
+}

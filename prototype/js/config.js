@@ -43,6 +43,17 @@ const BASE_NAV = [
   { id: 'profile',   href: '#/profile',   icon: 'person',    label: 'Profile' },
 ];
 
+/* The coach sits in a different chair, so the coach REPLACES the base six
+   rather than adding to them. A coach has no Today-of-their-own and no
+   Community; they have a queue, a roster and the material they hand out.
+   An experiment may set `navBase` to do this; everything else adds. */
+const COACH_NAV = [
+  { id: 'coach',        href: '#/coach',          icon: 'habits',    label: 'Today' },
+  { id: 'coachClients', href: '#/coach/clients',  icon: 'community', label: 'Clients' },
+  { id: 'library',      href: '#/library',        icon: 'library',   label: 'Material' },
+  { id: 'profile',      href: '#/profile',        icon: 'person',    label: 'You' },
+];
+
 /* --------------------------------------------------------------------------
    THE EXPERIMENTS
 
@@ -133,6 +144,28 @@ export const EXPERIMENTS = {
     },
   },
 
+  coach: {
+    id: 'coach',
+    label: 'Coach',
+    short: 'Coach',
+    persona: 'You are a coach with a roster of clients you invited yourself.',
+    entry: '/coach',
+    hypothesis:
+      'Coaches will pay per active client for software that keeps the people ' +
+      'they coach practising between sessions.',
+    ticket: null,
+    navBase: COACH_NAV,
+    nav: [],
+    flags: {
+      sources: true,        /* the coach owns material too */
+      publishing: true,
+      coach: true,          /* the queue, the roster, the client record */
+      seats: true,          /* invite / accept / archive, and the bill */
+      proposals: true,      /* a coach proposes a habit, never assigns one */
+      goals: true,          /* the outcome the habits are for */
+    },
+  },
+
   consumer: {
     id: 'consumer',
     label: 'E3 · Consumers',
@@ -207,9 +240,10 @@ export function flag(name) {
 /** The nav for the active experiment: base six with its additions slotted in
     before Profile, which stays last because muscle memory lives there. */
 export function navItems() {
+  const base = experiment().navBase || BASE_NAV;
   const extra = experiment().nav || [];
-  if (!extra.length) return BASE_NAV.slice();
-  const out = BASE_NAV.slice();
+  if (!extra.length) return base.slice();
+  const out = base.slice();
   const profileAt = out.findIndex((i) => i.id === 'profile');
   out.splice(profileAt < 0 ? out.length : profileAt, 0, ...extra);
   return out;
@@ -238,6 +272,9 @@ const ROUTE_FLAGS = {
   '/sources/:id/review': 'sources',
   '/practice/:id': 'sources',
   '/join': 'sources',
+  '/coach': 'coach',
+  '/coach/clients': 'coach',
+  '/coach/client/:id': 'coach',
 };
 
 /** Is this route's capability on in the active configuration? */

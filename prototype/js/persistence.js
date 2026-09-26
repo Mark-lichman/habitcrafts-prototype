@@ -52,6 +52,7 @@
 
 import * as data from './data.js';
 import { sources, practices, enrolments, spaces } from './data-practices.js';
+import { coachClients, coachGoals, coachProposals, coachSessions } from './data-coach.js';
 
 /* --------------------------------------------------------------------------
    THE SEED
@@ -77,6 +78,12 @@ export function seedState() {
     practices: structuredClone(practices),
     enrolments: structuredClone(enrolments),
     spaces: structuredClone(spaces),
+
+    /* --- the coach layer [D 2.0 SS7] --------------------------------- */
+    clients: structuredClone(coachClients),
+    goals: structuredClone(coachGoals),
+    proposals: structuredClone(coachProposals),
+    sessions: structuredClone(coachSessions),
 
     /* Which Practices this user has personally joined, and whether they have
        paid. Separate from `enrolments`, which is the whole cohort — this is
