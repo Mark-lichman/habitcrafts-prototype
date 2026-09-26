@@ -1,9 +1,24 @@
 # HabitCrafts — Design Direction
 
-**Version:** 1.0 · **Date:** 2026-08-12
+**Version:** 2.0 · **Date:** 2026-09-26 · (1.0 was 2026-08-12)
 **Author:** Design direction (this document is the point of view; the research brief at
 `design-research-brief.md` is the evidence base)
 **Feeds:** the HTML/CSS prototype, then the Flutter migration
+
+## What changed in 2.0
+
+v1's behavioural half was right and is untouched. Its material half was replaced.
+
+- **§1 is new.** "Paper and springs" becomes **Quiet Room**. The springs survive; the paper does not.
+- **§4.6** splits gold into two values, fixing a contradiction v1 had with itself.
+- **§4.7** inverts completion: a finished habit recedes instead of filling.
+- **§4.8** takes the deep-blue hero off Today.
+- **§7 is new: the coach surface.** It is the same system at four times the density, not a second product.
+- **§8 is new: how this direction is measured**, with a runnable check at `scripts/contrast.mjs`.
+
+Everything in §2 (the five signature moments) stands unchanged except the gild values in 2.4.
+
+---
 
 This document decides things. Where the brief says "consider," this says "do this." Where the
 brief's recommendation survives review, it is restated here in build terms so the prototype
@@ -14,24 +29,33 @@ marked **[OVERRULES BRIEF]** with reasoning.
 
 ## 1. The central design idea
 
-**Paper and springs.** Everything you *look at* is paper: a warm parchment canvas, matte white
-cards with hairline borders, soft ink-blue text, one deep-blue hero surface per screen, grain
-instead of gloss. Everything you *touch* is a spring: it compresses under your finger, resists
-slightly, snaps back with a little overshoot, and answers in your hand with a haptic. Calm and
-fun stop fighting because they live in different channels — **calm is a material quality
-(color, texture, spacing, stillness at rest), fun is a behavioral quality (physics, sound-in-hand,
-reward events)**. The environment never entertains; the objects never sit dead. This resolves
-arguments mechanically: any proposal that decorates the environment (a gradient background, an
-ambient animation, a second accent in the chrome) is vetoed by "paper stays quiet." Any proposal
-that leaves an interaction inert (a tap with no press state, a completion with no spring) is
-vetoed by "objects must spring." The name earns its keep too: HabitCrafts is about *making*
-things — a habit is a small object you craft (the app's own creation flow literally asks "What
-will you do? When? How will you celebrate?"), and the reward system is watching the things you
-made accumulate wear and gilding over time. Gold is not a paint color; it is what long-kept
-things earn.
+**Quiet Room.** [SUPERSEDES "paper and springs", 2026-09-26.]
 
-One sentence for the wall: **a quiet paper studio where everything you touch springs back, and
-the things you keep turn gold.**
+Keep the springs, replace the paper. v1 split calm from fun by channel: calm as a *material*
+quality, fun as a *behavioural* one. That split was correct and it survives intact. What did not
+survive is the material half. Parchment, hairline borders and soft ink were designed for a screen
+holding five cards; on any dense surface they collapse into grey mush, and the metaphor pointed at
+stationery rather than at making.
+
+Quiet Room leaves the behavioural channel alone and rebuilds the material one around a single
+rule: **the room is quiet so that one object can be loud.** Everything structural (ground,
+surface, border, chrome) lives inside a narrow lightness band, roughly 3 to 16 dL. The contrast
+budget is then spent on exactly two things: text, which stays at AA or better everywhere, and the
+one object on the screen that wants the person, which sits 45 to 50 dL clear of its surface.
+
+This resolves arguments mechanically, the way the old rule did. A proposal that introduces a
+second loud object is vetoed by *one object is loud*. A proposal that raises the chrome to make
+something findable is vetoed by *the room is quiet*: make the thing itself louder, or accept that
+it is not important enough to find. A proposal that leaves an interaction inert is still vetoed by
+*objects must spring*.
+
+The name earns its keep. HabitCrafts is about making things, and a workshop at rest is quiet; the
+things you have kept longest are the only things in it that catch the light. Gold is not a paint
+colour, it is what long-kept things earn, and in a quiet room it is finally able to read that way
+(§4.6).
+
+One sentence for the wall: **a quiet room where one thing is asking for you, and the things you
+have kept longest are the only things that shine.**
 
 ---
 
@@ -103,10 +127,12 @@ things happen:
    a 60° cone, all cleared by 1100ms, numeral counts up in Fraunces, auto-dismiss 4000ms (or
    tap; untimed under screen readers). One full celebration per session, max; further milestones
    fall back to the M2 streak-increment treatment.
-2. **The mark (forever):** the habit's card is permanently, subtly gilded — day 7: a 16px gold
-   corner tick on the card's top-right radius; day 30: a full 1px `gold-500` inner hairline;
-   day 100: the hairline plus a small embossed seal (an SVG rosette, `gold-700` on
-   `gold-surface`) beside the title; day 365: the seal fills solid gold. Cosmetic only,
+2. **The mark (forever):** the habit's card is permanently, subtly gilded — day 7: a 16px
+   `gold-700` corner tick on the card's top-right radius; day 30: a full 1px `gold-700` inner
+   hairline; day 100: the hairline plus a small embossed seal (an SVG rosette, `gold-700` on
+   `gold-surface`) beside the title; day 365: the seal fills solid `gold-500`, labelled with
+   `on-gold`. **Marks are gold-700, fills are gold-500.** See §4.6 for why v1's single value
+   could not do both. Cosmetic only,
    never lost, survives streak breaks (the gild records what you *did*, not what you're
    maintaining). This is Finch's displaced-reward insight aimed at the habit object itself
    instead of a pet: the reward accrues to the thing you crafted.
@@ -139,12 +165,18 @@ route first). Breakpoints, grids, and max-widths are brief §6.1 verbatim.
   desk where today's work is laid out and nothing else is.
 - **Eye hits first:** the greeting block — "Good morning, Mark" (h1, Fraunces), the date, and
   the day arc (2.3) with the streak flame chip (`gold-surface` fill, `gold-700` flame + count)
-  beside it. This is the hero. The `brand-700` hero card variant appears only in the md+ bento
-  (streak/summary card); on mobile the header block carries the weight without a filled card.
+  beside it. This is the hero **and it carries no fill at all** (§4.8): a `brand-700` slab sits
+  ~51 dL off the canvas, which makes the chrome louder than the habit that still needs doing.
 - **The list:** habit cards, 72px min height, ring at right (the press target, 48px hit area),
   title in `h3`, the schedule/prompt line in `body-sm 13px` `ink-muted` — **the 10px text is
-  abolished**. Completed cards: `sage-100` fill, checkmark in ring, celebration echo text,
-  sink to the bottom of the list with a 260ms `ease-standard` reorder.
+  abolished**. Completed cards **recede** (§4.7): they give up their fill *and* their border to
+  the canvas, title drops to `ink-muted`, the ring keeps a `sage-600` check, celebration echo
+  text plays, and they sink to the bottom with a 260ms `ease-standard` reorder.
+- **History is ambient, and success framed.** The last 14 days appear once, low on the screen,
+  as dots rather than blocks: a kept day is a 9px filled `sage-600` circle, a missed day a 5px
+  faint one. A miss drawn at the size of a keep is as loud as a keep, which turns a habit app
+  into a report card. The count names only what happened ("Twelve days kept"), never a fraction
+  that invites counting the misses.
 - **Cut:** the "Active Habit / Explore" tab bar. Explore becomes a quiet "Find a new habit"
   text link under the list (and a rail destination at ≥600px). Cut the "Daily Lesson" +
   "Lessons Week N" + "View All Lessons" stack from the primary scroll — it currently competes
@@ -296,6 +328,45 @@ also stands, with item 4 amended to the hold gesture.
 
 ---
 
+### 4.6 Gold has two jobs, so it needs two values **[fixes a v1 contradiction]**
+
+v1 used `gold-500` as both the fill of the solid seal (with ink text on it) and as a hairline
+mark. Those requirements point in opposite directions: a fill that must carry dark text has to be
+light, and a mark on a light surface has to be dark. v1 resolved it by being light, which put
+`gold-500` at **1.52:1 on canvas**, so every gild mark was effectively invisible and gilding never
+read as earned. v1's own token comment even said "never a hairline" while the component used it as
+one.
+
+v2.0 splits the roles. **`gold-500` is a FILL** (5.77:1 with `on-gold` on it). **`gold-700` is
+every MARK**: corner tick, inner hairline, seal rosette, gold text. At 5.98:1 on surface it is
+legible for the first time, and it jumps ~43 dL against a chrome of ~13, which is what makes it
+land as a reward rather than a decoration.
+
+A new role token, **`--c-on-gold`**, carries the label on a gold fill. It cannot be `--c-ink`:
+in Nightfall ink is light and sits at 1.27:1 on gold. This was broken in v1 too.
+
+### 4.7 Completion recedes; it does not fill **[changes §3.1]**
+
+v1 filled a finished habit with `sage-100`, which made completion the single loudest event on the
+screen. Under §1 that is backwards: the loud object should be the thing that still wants you.
+
+A done habit now gives up its fill and its border and recedes into the canvas. The only cards
+still carrying contrast are the ones still owed. **The screen empties as the day succeeds.** This
+is not a new idea so much as the material-channel version of what the app already does
+behaviourally: §2.3's own note says that when the last habit lands, *the app goes quiet, no modal,
+no confetti, no share prompt*. v1's colour was arguing with that sentence.
+
+Token consequence: `--c-done-surface` becomes the canvas, `--c-done-border` becomes transparent,
+`--c-done-ink` becomes `ink-muted`, in all three theme blocks.
+
+### 4.8 The hero fill leaves Today **[narrows §3.1]**
+
+`--c-hero-fill` stays in the token set, but it may not appear on Today. Measured against the Quiet
+Room canvas a `brand-700` slab sits at ~51 dL, which is *louder than the urgent object itself*
+(45 to 50 dL). One loud object means the chrome cannot outrank the content. The hero survives for
+a genuine milestone moment (§2.4) and for the md+ bento where it is the subject rather than the
+frame.
+
 ## 5. The three things that will make or break it
 
 ### 5.1 The ground inversion must be total
@@ -405,3 +476,107 @@ only. Focus rings are instant. Every animated demo in the prototype needs its
 Profile) at three widths (390 / 768 / 1280), light + dark, with the check-in interaction, the
 day arc, one milestone firing, and one gilded card visible on Home. The signature moments are
 the demo; the layouts are the proof it scales.
+
+---
+
+## 7. The coach surface
+
+Added 2026-09-26. The coach app is **the same design system at four times the density**, not a
+second product. Same tokens, same type, same vocabulary. What differs is how much fits on a screen
+and what the person is there to do.
+
+### 7.1 It is a queue, not a dashboard
+
+The front door is a ranked list of **things that want the coach**, not a report. A coach has about
+thirty minutes a week; a dashboard that shows everything is one they skim once and never open
+again. The roster and the material library sit behind it.
+
+- **The ranking rule is printed on the screen.** If it cannot be said out loud in three sentences,
+  the list is arbitrary and the coach will stop trusting it. The rule as built: a streak about to
+  break outranks one already broken; a person outranks an invitation; anything that only changes
+  what the coach pays comes last, because it is never urgent.
+- **One loud object, and it is rank 1 only.** Ranks 2 and below take a *tinted* primary button,
+  never a saturated fill. Four coloured rails is four loud objects, which reads the same as none.
+- Rank is a number, not a colour. The queue is genuinely a sequence, so numbering encodes
+  something true.
+
+### 7.2 Seat vocabulary is money, so it is never ambiguous
+
+Three states, and they mean different things to the coach's invoice: **invited** (free, unlimited,
+uncounted), **accepted** (billed, first 14 days free), **archived** (free, read only, kept
+forever).
+
+- **There is no single "Remove".** Revoking an invitation and archiving a client are different
+  verbs with different consequences. A UI that offers one button for both will eventually delete
+  someone's history.
+- Archived must never look like deletion. Read-only-forever is a promise in writing, and the
+  category's graveyard is full of products that broke it.
+- The bill is always visible and always reconcilable: show accepted, show billed, and show why
+  they differ.
+
+### 7.3 The privacy fence is drawn, not just respected
+
+What a client writes for themselves is never coach-visible. That boundary must be **stated on
+every coach surface that shows client data** and on the client's own Today screen. An invisible
+boundary gets assumed away, and clients who suspect their coach is reading their reflections stop
+writing honestly, which quietly kills the product.
+
+### 7.4 A coach proposes; a coach does not assign
+
+A habit created by a coach lands as a **proposal**. The client accepts it and writes the personal
+fields themselves. This is not a preference, it is load bearing: §2.2's celebration echo hands
+someone their own promise back, and a coach typing that field turns the most personal moment in
+the product into someone else's voice. The habit's authorship must stay with the person keeping
+it.
+
+### 7.5 Adherence is drawn, never scored
+
+Both sides render the same fourteen days from the same history. They render it **differently on
+purpose**:
+
+| | Coach | Client |
+|---|---|---|
+| Form | blocks | dots |
+| Why | scannable straight down a column of rows | ambient, glanced at |
+| Miss | drawn at full size, it is diagnostic | drawn small and faint, it is not a verdict |
+| Label | `12 of 14` | `Twelve days kept` |
+
+Never a bare percentage. A percentage with no denominator on screen is a number a coach cannot
+have an honest conversation about, and it is a second definition of a metric that already has one
+(`store.js` owns Practice Take Rate; nothing else may define it).
+
+### 7.6 Editing material that is already in play is an announcement
+
+A lesson five people have read is something they have acted on. Editing it is either announced or
+it is invisible and pointless. The editor shows who has read it and offers both, explicitly.
+
+---
+
+## 8. How this direction is measured
+
+Added 2026-09-26. §1 states a rule about contrast; this section is how it is checked, and it is
+runnable: **`node scripts/contrast.mjs`**.
+
+**Two numbers, because they answer different questions.**
+
+- **WCAG ratio** answers *can this be read*. It is a floor: 4.5:1 for text, 3:1 for non-text and
+  UI boundaries. There is no upper bound; text should be crisp.
+- **OKLCH lightness delta (dL)** answers *is this harsh*. It has a band, not a floor.
+
+This distinction is the whole reason v1 could pass accessibility everywhere and still read wrong.
+"Too sharp" and "too characterless" are the same complaint measured from opposite ends of the same
+axis, and **neither is visible in a WCAG check.** The v1 palette cleared AA throughout while its
+borders sat at 67 to 81 dL against their own surfaces.
+
+**The bands.**
+
+| Relationship | Target dL | Why |
+|---|---|---|
+| Adjacent surfaces (surface vs canvas) | under 5 | a card is a change of tone, not of page |
+| Border vs its own surface | 10 to 18 | below 10 the edge vanishes and the design reads as mush; above ~25 the border is drawn on rather than felt |
+| The one loud object vs its surface | 45 to 50 | clearly the subject, without shouting |
+| Earned gold vs its surface | 40 or more | gilding must outrank the chrome or it is decoration |
+
+**The rule that follows:** harshness lives in borders, rules and chrome blocks, almost never in
+text. When a screen feels too sharp, lower the structure and leave the type alone. When it feels
+characterless, raise the one loud object, not the chrome.

@@ -752,8 +752,8 @@ button.chip[aria-pressed="true"] { background: var(--c-brand-100); color: var(--
 /* --- 2.4 GILDING — milestones that leave a mark -----------------------------
    Cosmetic only, NEVER lost, survives streak breaks: the gild records what you
    DID, not what you're maintaining. Cumulative by tier.
-     --gild-7    16px gold corner tick on the top-right radius
-     --gild-30   + a full 1px gold-500 inner hairline
+     --gild-7    16px gold-700 corner tick on the top-right radius
+     --gild-30   + a full 1px gold-700 inner hairline [D 2.0 SS4.6]
      --gild-100  + a small embossed seal beside the title
      --gild-365  seal fills solid gold
    gold-500 is 1.52:1 on canvas, so these are FILLED/INSET marks on a white
@@ -769,8 +769,8 @@ button.chip[aria-pressed="true"] { background: var(--c-brand-100); color: var(--
   inset-inline-end: -1px;
   inline-size: 16px;
   block-size: 16px;
-  border-block-start: 3px solid var(--c-gold-500);
-  border-inline-end: 3px solid var(--c-gold-500);
+  border-block-start: 3px solid var(--c-gold-700);
+  border-inline-end: 3px solid var(--c-gold-700);
   border-start-end-radius: var(--radius-md);
   pointer-events: none;
 }
@@ -778,7 +778,7 @@ button.chip[aria-pressed="true"] { background: var(--c-brand-100); color: var(--
 .habit-card--gild-30,
 .habit-card--gild-100,
 .habit-card--gild-365 {
-  box-shadow: inset 0 0 0 1px var(--c-gold-500);
+  box-shadow: inset 0 0 0 1px var(--c-gold-700);
 }
 
 /* The embossed seal — an SVG rosette, gold-700 on gold-surface. */
@@ -794,7 +794,7 @@ button.chip[aria-pressed="true"] { background: var(--c-brand-100); color: var(--
   vertical-align: -5px;
 }
 .seal svg { inline-size: 16px; block-size: 16px; fill: currentColor; }
-.seal--solid { background: var(--c-gold-500); color: var(--c-ink); } /* 7.29:1 ✅ */
+.seal--solid { background: var(--c-gold-500); color: var(--c-on-gold); } /* 5.77:1 light, 10.11:1 dark ✅ */
 .seal--lg { inline-size: 40px; block-size: 40px; }
 .seal--lg svg { inline-size: 26px; block-size: 26px; }
 
@@ -2909,8 +2909,8 @@ body:has(.devbar) .page { padding-block-end: 128px; }
   flex: none;
   inline-size: 18px;
   block-size: 18px;
-  border-block-start: 3px solid var(--c-gold-500);
-  border-inline-end: 3px solid var(--c-gold-500);
+  border-block-start: 3px solid var(--c-gold-700);
+  border-inline-end: 3px solid var(--c-gold-700);
   border-start-end-radius: var(--radius-xs);
 }
 /* Day 30 — the gold inner hairline, at mark scale. */
@@ -3125,7 +3125,7 @@ body:has(.devbar) .page { padding-block-end: 128px; }
 .habit-card.is-complete.habit-card--gild-30,
 .habit-card.is-complete.habit-card--gild-100,
 .habit-card.is-complete.habit-card--gild-365 {
-  box-shadow: inset 0 0 0 1px var(--c-gold-500);
+  box-shadow: inset 0 0 0 1px var(--c-gold-700);
 }
 /* The seal keeps its own disc on the sage card so it never sinks into the
    completed tone. */

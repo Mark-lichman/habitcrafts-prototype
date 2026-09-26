@@ -30,105 +30,114 @@
 
 :root {
   /* ==========================================================================
-     1. RAW PALETTE — DAYLIGHT (light)                                  [B §4.1]
+     1. RAW PALETTE - DAYLIGHT (light)                     [D 2.0 SS1 Quiet Room]
      Declared once. Do not consume these directly; use the --c-* layer.
+
+     QUIET ROOM, v2.0. The parchment ground is gone. Everything structural now
+     sits inside a narrow lightness band so the chrome stops competing, and the
+     contrast budget is spent on two things only: text, and the one object on
+     the screen that wants the person. Every ratio below is computed, not
+     carried over. The bands they were fitted to are in [D 2.0 SS8].
      ====================================================================== */
 
-  /* Neutrals — the new ground. Warm parchment; this is where humanity lives. */
-  --l-canvas:          #F7F5F1; /* page background                              */
-  --l-canvas-sunken:   #EFEBE4; /* recessed sections, ring tracks · 1.09:1 [B]  */
-  --l-surface:         #FFFFFF; /* cards, sheets, inputs                        */
-  --l-surface-raised:  #FFFFFF; /* light mode has no second card tone           */
-  --l-surface-tinted:  #EDF3FA; /* info panels, selected rows · 1.03:1 vs canvas*/
-  --l-border:          #E3DED5; /* decorative hairline · 1.23:1 vs canvas   [B] */
-  --l-border-control:  #8A8377; /* border IS the affordance · 3.45:1 ✅ AA  [B] */
-  --l-border-focus:    #41607F; /* 2px focus ring · 6.02:1 vs canvas ✅     [B] */
+  /* Neutrals - a cool paper. The whole chrome sits within about 15 dL. */
+  --l-canvas:          #EEF0F1; /* page background                              */
+  --l-canvas-sunken:   #E3E6E8; /* recessed sections, ring tracks               */
+  --l-surface:         #F8F9FA; /* cards, sheets, inputs                        */
+  --l-surface-raised:  #FFFFFF; /* sheets and menus only: the one brighter tone */
+  --l-surface-tinted:  #E2EAF0; /* info panels, selected rows, the lesson card  */
+  --l-border:          #C4CACE; /* hairline, 14.6 dL vs surface: the soft edge  */
+  --l-border-control:  #79858D; /* border IS the affordance, 3.59:1 on surface ok */
+  --l-border-focus:    #3D6B8A; /* 2px focus ring, 5.01:1 vs canvas ok        */
 
-  /* Ink — blue-as-ink, never neutral grey. */
-  --l-ink-strong:      #16232F; /* display + headlines · 14.66:1 ✅         [B] */
-  --l-ink:             #24384B; /* body · 11.07:1 canvas / 12.05:1 white ✅ [B] */
-  --l-ink-muted:       #566878; /* secondary · 5.29:1 / 5.76:1 white ✅     [B] */
-  --l-ink-subtle:      #7C8B99; /* placeholder/disabled · 3.21:1 — NOT body [B] */
+  /* Ink - blue-grey, never neutral grey. */
+  --l-ink-strong:      #1C262C; /* display + headlines, 13.48:1 vs canvas ok   */
+  --l-ink:             #28333A; /* body, 11.31:1 canvas / 12.26:1 surface ok    */
+  --l-ink-muted:       #5A6771; /* secondary, 5.08:1 canvas / 5.51:1 surface ok */
+  --l-ink-subtle:      #828E97; /* placeholder/disabled, 3.18:1 - NOT body     */
 
-  /* Brand blue — the anchor ramp. 100/500/700 are the app's existing hexes. */
-  --l-brand-50:        #F1F6FB; /* 1.00:1  faintest wash                        */
-  --l-brand-100:       #E6EEF8; /* 1.07:1  EXISTING `tertiary` — chip fills [B] */
-  --l-brand-200:       #C9DBEC; /* 1.30:1  borders on tinted, chart gridlines   */
-  --l-brand-300:       #A3C0D9; /* 1.74:1  illustration mid-tone                */
-  --l-brand-400:       #7A9DBE; /* 2.61:1  decorative only                      */
-  --l-brand-500:       #507598; /* 4.44:1  EXISTING `primary` — white label 4.84 ✅ */
-  --l-brand-600:       #41607F; /* 6.02:1 ✅ interactive text, links, icons, FAB */
-  --l-brand-700:       #325171; /* 7.56:1 ✅ EXISTING `secondary` — HERO SURFACE */
-  --l-brand-800:       #27405A; /* 9.80:1 ✅ pressed on brand-700, late gradient */
-  --l-brand-900:       #16232F; /* 14.66:1 ✅ = ink-strong                      */
+  /* Brand blue - the anchor ramp, cooled and desaturated from v1. */
+  --l-brand-50:        #F2F5F8; /* faintest wash                                */
+  --l-brand-100:       #E2EAF0; /* chip fills, 6.37:1 on brand-700 ok          */
+  --l-brand-200:       #C8D7E2; /* borders on tinted, chart gridlines           */
+  --l-brand-300:       #A6BFD0; /* illustration mid-tone                        */
+  --l-brand-400:       #7D9FB8; /* decorative only                              */
+  --l-brand-500:       #4C7897; /* white label = 4.73:1 ok                     */
+  --l-brand-600:       #3D6B8A; /* 5.01:1 ok interactive text, links, icons     */
+  --l-brand-700:       #2F5675; /* HERO SURFACE, white on it = 7.75:1 ok       */
+  --l-brand-800:       #26455E; /* pressed on brand-700, late gradient          */
+  --l-brand-900:       #1C262C; /* = ink-strong                                 */
 
-  /* Gold — the reward colour. Rationed. [D §6 "Gold: highlight, not hero"]
-     ⚠ gold-500 is 1.52:1 on canvas: FILLED SHAPES ONLY, never a hairline,
-     never text on light. Text uses gold-700. */
-  --l-gold-300:        #F7DE85; /* confetti, glow, chart fill                   */
-  --l-gold-400:        #F2D059; /* 5.47:1 on brand-700 ✅ secondary reward  [B] */
-  --l-gold-500:        #EFC530; /* EXISTING `accent1` · 4.98:1 on brand-700 ✅
-                                   ink label on it = 7.29:1 ✅              [B] */
-  --l-gold-surface:    #FBF1D9; /* streak chip background                       */
-  --l-gold-700:        #8A6510; /* gold TEXT · 4.88:1 canvas / 4.73:1 on
-                                   gold-surface ✅                          [B] */
+  /* Gold - the reward colour, and the one real change of intent in v2.0.
+     v1 used gold-500 for BOTH a filled seal and a hairline mark, which cannot
+     both work: a fill carrying ink text must be light, a mark on a light
+     surface must be dark. v1's own comment even forbade the hairline it then
+     used. v2.0 splits the roles. gold-500 stays a FILL. Every gild MARK (the
+     corner tick, the inset hairline) moves to gold-700 at 5.98:1 on surface,
+     which is the first time gilding is actually legible. [D 2.0 SS4.6] */
+  --l-gold-300:        #E4CE93; /* confetti, glow, chart fill                   */
+  --l-gold-400:        #DCB44A; /* 3.94:1 on brand-700 ok secondary reward      */
+  --l-gold-500:        #D4A733; /* gild FILL only (seal), ink on it = 5.77:1 ok */
+  --l-gold-surface:    #F2E9D6; /* streak chip background                       */
+  --l-gold-700:        #7A5B12; /* gold TEXT, 5.51:1 canvas / 5.22:1 on gold-sf ok */
 
-  /* Sage — success and growth. Replaces the old #4DC360. */
-  --l-sage-100:        #E7EFE7; /* completed habit-card fill                    */
-  --l-sage-300:        #A9C4A8; /* ring track alt, chart fill                   */
-  --l-sage-500:        #6E9A70; /* 2.96:1 decorative fill only, NOT a boundary  */
-  --l-sage-600:        #4F7A53; /* 4.55:1 ✅ rings, checkmarks, success text
-                                   white on it = 4.95:1 ✅                  [B] */
-  --l-sage-700:        #446B48; /* 5.20:1 on sage-100 ✅ text on sage surface [B]*/
+  /* Sage - success and growth. In v2.0 it marks a kept day and no longer fills
+     a finished card: completion RECEDES. [D 2.0 SS4.7] */
+  --l-sage-100:        #E4EBE6; /* kept-day wash, chart fill                    */
+  --l-sage-300:        #A8C0AE; /* ring track alt, 3.99:1 on brand-700 ok       */
+  --l-sage-500:        #5E8A6A; /* decorative fill only, NOT a boundary         */
+  --l-sage-600:        #456C51; /* 5.22:1 ok rings, checkmarks, kept days
+                                   white on it = 5.97:1 ok                     */
+  --l-sage-700:        #3A5C45; /* 6.19:1 on sage-100 ok, text on sage surface  */
 
-  /* Clay + amber — care, not alarm. Replaces #F06962 / #FCDC0C. */
-  --l-clay-surface:    #F8E7E4;
-  --l-clay-600:        #A9483E; /* 5.24:1 canvas / 4.76:1 on clay-surface ✅ [B] */
-  --l-amber-surface:   #FAF0DA;
-  --l-amber-700:       #96650A; /* 4.63:1 vs canvas ✅                      [B] */
-  --l-amber-750:       #8A5D09; /* 5.08:1 on amber-surface ✅               [B] */
+  /* Clay + amber - care, not alarm. Clay is the LOUD OBJECT colour. */
+  --l-clay-surface:    #F1E5DF;
+  --l-clay-600:        #8A5535; /* 5.35:1 canvas / 4.96:1 on clay-surface ok  */
+  --l-amber-surface:   #F3EBDA;
+  --l-amber-700:       #856012; /* 4.99:1 vs canvas ok                       */
+  --l-amber-750:       #7A570F; /* 5.54:1 on amber-surface ok                */
 
-  /* Teal — RETIRED FROM THE UI. [D §4.4] Retained only so illustration
-     compositions have a legal fourth shape colour. Never a UI fill, never
-     text, never a chart series. Do not add new usages. */
-  --l-teal-400:        #80BBC8; /* illustration fill only                       */
-  --l-teal-650:        #37707E; /* illustration linework only                   */
+  /* Teal - RETIRED FROM THE UI. [D SS4.4] Illustration compositions only.
+     Never a UI fill, never text, never a chart series. */
+  --l-teal-400:        #8FB3BE; /* illustration fill only                       */
+  --l-teal-650:        #3E6B76; /* illustration linework only                   */
 
 
   /* ==========================================================================
-     2. RAW PALETTE — NIGHTFALL (dark)                                  [B §4.2]
-     Dark surfaces are TINTED WITH THE BRAND HUE, never neutral grey — that is
-     the difference between "same product at night" and "a different app".
+     2. RAW PALETTE - NIGHTFALL (dark)                     [D 2.0 SS1 Quiet Room]
+     Dark surfaces are TINTED WITH THE BRAND HUE, never neutral grey. Nightfall
+     applies the same compression: canvas to border spans about 12 dL, so the
+     chrome is felt rather than seen, and gold at about 58 dL against surface is
+     the one thing in the room that shines.
      ====================================================================== */
-  --d-canvas:          #0F151B; /* blue-black page background                   */
-  --d-surface:         #182029; /* cards · 1.12:1 vs canvas                 [B] */
-  --d-surface-raised:  #1E2833; /* sheets, menus, hover, ring tracks        [B] */
-  --d-surface-tinted:  #233240; /* selected rows, info panels, brand fill   [B] */
-  --d-border:          #2C3945; /* hairlines · 1.39:1 vs surface [B]
-                                   NOTE: dark carries elevation by tone +
-                                   border ONLY. No shadows in dark. [D §4.3]   */
-  --d-ink-strong:      #EDF2F7; /* 16.31:1 vs canvas ✅                     [B] */
-  --d-ink:             #D8E2EC; /* 14.00:1 canvas / 12.53:1 surface ✅      [B] */
-  --d-ink-muted:       #9FB0C0; /* 7.39:1 vs surface ✅                     [B] */
-  --d-ink-subtle:      #74869A; /* 4.40:1 vs surface ✅ (3:1 target)        [B] */
-  --d-brand:           #8FB4D4; /* 8.44:1 canvas / 7.55:1 surface ✅        [B] */
-  --d-brand-hero:      #27405A; /* hero surface fill in dark.
-                                   white on it = 10.67:1 ✅ (computed)
-                                   1.75:1 vs canvas — reads as a surface (computed) */
-  --d-brand-hero-late: #1B2E42; /* after-20:00 gradient end (computed:
-                                   white on it = 13.4:1 ✅)                     */
-  --d-gold:            #F2D059; /* 10.91:1 vs surface ✅ [B]
-                                   7.08:1 on brand-hero ✅ (computed)           */
-  --d-gold-soft:       #F7DE85; /* particles, confetti                          */
-  --d-gold-surface:    #33291259; /* streak chip bg — gold at low alpha on dark */
-  --d-sage:            #8FB891; /* 7.38:1 vs surface ✅                     [B] */
-  --d-sage-surface:    #1B2621; /* completed habit-card fill (computed:
-                                   ink #D8E2EC on it = 11.9:1 ✅)               */
-  --d-clay:            #E08C7F; /* 6.44:1 vs surface ✅                     [B] */
-  --d-clay-surface:    #2B1D1B;
-  --d-amber:           #E5B85C; /* 8.88:1 vs surface ✅                     [B] */
-  --d-amber-surface:   #2B2313;
-  --d-teal:            #7FB9C7; /* illustration only — see teal retirement      */
+  --d-canvas:          #14191D; /* blue-black page background                   */
+  --d-surface:         #1B2127; /* cards                                        */
+  --d-surface-raised:  #222931; /* sheets, menus, hover, ring tracks            */
+  --d-surface-tinted:  #23303C; /* selected rows, info panels, brand fill       */
+  --d-border:          #2F373F; /* hairlines, 8.8 dL vs surface.
+                                   NOTE: dark carries elevation by tone and
+                                   border ONLY. No shadows in dark. [D SS4.3] */
+  --d-border-control:  #6A7885; /* 3.59:1 on surface ok (3:1 target)           */
+  --d-ink-strong:      #E9EEF2; /* 15.15:1 vs canvas ok                      */
+  --d-ink:             #D5DDE4; /* 12.89:1 canvas / 11.82:1 surface ok          */
+  --d-ink-muted:       #9BA8B3; /* 6.68:1 vs surface ok                        */
+  --d-ink-subtle:      #7A8792; /* 4.41:1 vs surface ok (3:1 target)          */
+  --d-brand:           #7FA8C6; /* 7.01:1 canvas / 6.43:1 surface ok          */
+  --d-brand-hero:      #22303D; /* hero surface fill in dark,
+                                   white on it = 13.48:1 ok                    */
+  --d-brand-hero-late: #1A2530; /* after-20:00 gradient end,
+                                   white on it = 15.54:1 ok                    */
+  --d-gold:            #E3C065; /* 9.27:1 vs surface ok
+                                   7.70:1 on brand-hero ok                    */
+  --d-gold-soft:       #EBD08A; /* particles, confetti                          */
+  --d-gold-surface:    #2B2414; /* streak chip bg, gold text on it = 8.79:1 ok  */
+  --d-sage:            #83A98D; /* 6.20:1 vs surface ok                        */
+  --d-sage-surface:    #1A2420; /* kept-day wash, sage on it = 6.09:1 ok       */
+  --d-clay:            #D18F77; /* 6.11:1 vs surface ok                        */
+  --d-clay-surface:    #2A1D18;
+  --d-amber:           #D9AE62; /* 7.87:1 vs surface ok                       */
+  --d-amber-surface:   #2A2416;
+  --d-teal:            #77A8B4; /* illustration only, see teal retirement       */
 
 
   /* ==========================================================================
@@ -192,6 +201,9 @@
   --c-hero-ink-muted:  var(--l-brand-100); /* 7.04:1 on brand-700 ✅       [B]  */
   --c-hero-border:     transparent;
   --c-on-brand:        #FFFFFF;            /* label on brand-500/600 fills      */
+  --c-on-gold:         var(--l-ink);       /* label on a gold FILL · 5.77:1 ✅
+                                              NOT --c-ink: in Nightfall ink is
+                                              light and sits at 1.27:1 on gold */
 
   --c-arc-on-hero:     var(--l-sage-300);      /* day-arc fill ON the hero:
                                                   4.10:1 on brand-700 ✅ (computed) */
@@ -201,9 +213,13 @@
   --c-spark-a:         var(--l-sage-500);      /* check-in particle A           */
   --c-spark-b:         var(--l-gold-500);      /* check-in particle B           */
 
-  --c-done-surface:    var(--l-sage-100);  /* completed habit card fill         */
-  --c-done-border:     var(--l-sage-300);
-  --c-done-ink:        var(--l-sage-700);
+  /* THE INVERSION [D 2.0 SS4.7]. v1 filled a finished habit with sage, which
+     made completion the loudest event on the screen. A done habit now gives up
+     its fill AND its border and recedes into the canvas, so the only cards
+     still carrying contrast are the ones that still want the person. */
+  --c-done-surface:    var(--l-canvas);    /* recedes: no card of its own       */
+  --c-done-border:     transparent;
+  --c-done-ink:        var(--l-ink-muted); /* 5.08:1 on canvas ok               */
 
   /* Illustration linework. Added by the primitives build.
      The direction specifies "brand-300 shapes with brand-700 linework ON THE
@@ -217,7 +233,7 @@
        canvas and still separated from the brand-300 fill it outlines. */
   --c-illus-line:      var(--l-brand-700);
 
-  --c-scrim:           rgba(22, 35, 47, 0.4); /* modal scrim = 40% ink-strong   */
+  --c-scrim:           rgba(28, 38, 44, 0.4); /* modal scrim = 40% ink-strong   */
 
 
   /* ==========================================================================
@@ -434,7 +450,7 @@
     --c-surface-raised:  var(--d-surface-raised);
     --c-surface-tinted:  var(--d-surface-tinted);
     --c-border:          var(--d-border);
-    --c-border-control:  var(--d-ink-subtle);
+    --c-border-control:  var(--d-border-control);
     --c-border-focus:    var(--d-brand);
 
     --c-ink-strong:      var(--d-ink-strong);
@@ -482,6 +498,7 @@
     --c-hero-ink-muted:  #C4D6E6;
     --c-hero-border:     var(--d-border);
     --c-on-brand:        var(--d-canvas); /* canvas label on --d-brand = 8.44:1 ✅ */
+    --c-on-gold:         var(--d-canvas); /* label on a gold fill · 10.11:1 ✅      */
 
     --c-arc-on-hero:     var(--d-sage);           /* 5.0:1 on brand-hero ✅ (computed) */
     --c-ring-track:      var(--d-surface-raised); /* [D §6] dark: surface-raised */
@@ -490,9 +507,9 @@
     --c-spark-a:         var(--d-sage);
     --c-spark-b:         var(--d-gold);
 
-    --c-done-surface:    var(--d-sage-surface);
-    --c-done-border:     #33463A;
-    --c-done-ink:        var(--d-sage);
+    --c-done-surface:    var(--d-canvas);    /* recedes [D 2.0 SS4.7]         */
+    --c-done-border:     transparent;
+    --c-done-ink:        var(--d-ink-muted); /* 7.29:1 on canvas ok           */
 
     /* Linework inverts in Nightfall — see the note in the light mapping. */
     --c-illus-line:      var(--d-brand);
@@ -516,7 +533,7 @@
   --c-surface-raised:  var(--d-surface-raised);
   --c-surface-tinted:  var(--d-surface-tinted);
   --c-border:          var(--d-border);
-  --c-border-control:  var(--d-ink-subtle);
+  --c-border-control:  var(--d-border-control);
   --c-border-focus:    var(--d-brand);
 
   --c-ink-strong:      var(--d-ink-strong);
@@ -562,6 +579,7 @@
   --c-hero-ink-muted:  #C4D6E6;
   --c-hero-border:     var(--d-border);
   --c-on-brand:        var(--d-canvas);
+  --c-on-gold:         var(--d-canvas); /* label on a gold fill · 10.11:1 ✅      */
 
   --c-arc-on-hero:     var(--d-sage);           /* 5.0:1 on brand-hero ✅ (computed) */
   --c-ring-track:      var(--d-surface-raised);
@@ -570,9 +588,9 @@
   --c-spark-a:         var(--d-sage);
   --c-spark-b:         var(--d-gold);
 
-  --c-done-surface:    var(--d-sage-surface);
-  --c-done-border:     #33463A;
-  --c-done-ink:        var(--d-sage);
+  --c-done-surface:    var(--d-canvas);    /* recedes [D 2.0 SS4.7]           */
+  --c-done-border:     transparent;
+  --c-done-ink:        var(--d-ink-muted); /* 7.29:1 on canvas ok             */
 
   /* Linework inverts in Nightfall — see the note in the light mapping. */
   --c-illus-line:      var(--d-brand);
