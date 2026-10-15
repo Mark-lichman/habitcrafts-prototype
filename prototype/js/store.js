@@ -47,6 +47,7 @@ import { iso, today, daysAgo } from './data.js';
 import { fixtureAdapter } from './persistence.js';
 import { convert } from './data-practices.js';
 import { coachProfile as coach } from './data-coach.js';
+import { STUDY_SHEETS, STUDY_PEOPLE, STUDY_CUES, STUDY_PLACES, STUDY_TIMES } from './data-study.js';
 
 /* --------------------------------------------------------------------------
    1. SEED + HYDRATE
@@ -1172,4 +1173,355 @@ export function setGoal(clientId, statement) {
     clientId, setAt: iso(today()), statement: text, habitIds: [],
   });
   commit({ type: 'goal', id: clientId });
+}
+
+/* ==========================================================================
+   THE STUDENT LAYER                                              [E4]
+
+   A student uploads a study sheet, gets a deck of short lessons, commits to a
+   moment, and studies. Three rules, all enforced here rather than in a view:
+
+   1. ATTEMPTS ARE THE ONLY FACT. The plan, what is due tonight, mastery and
+      the study streak are all computed from `state.attempts` and the exam
+      date. There is no `due`, `mastered` or `nextReview` field anywhere, for
+      the same reason there is no `streak` field on a habit.
+
+   2. THE PLAN IS CAPPED. A day never holds more than one new lesson's worth of
+      learning plus REVIEW_CAP reviews. Anything that would overflow moves to
+      the next day with room, and the night before the exam is one mixed
+      review of everything. A spaced-repetition backlog that piles up after
+      three missed days is the exact failure students describe with Anki; a
+      student opening the app to find 200 cards waiting closes it and scrolls.
+
+   3. A COMMITMENT IS A HABIT. "After dinner, at my desk, around 19:30" is
+      stored as an ordinary habit, and finishing any study session checks it
+      in. So the streak, the check-in history and Progress all work with no
+      second implementation, and the reminders can fade off the real streak.
+   ========================================================================== */
+
+const REVIEW_GAPS = [1, 3, 7];   /* days after first learning a lesson */
+const REVIEW_CAP = 2;            /* reviews per day, at most */
+const REVIEW_MINUTES = 2;
+const MIXED_MINUTES = 5;
+
+function fromIso(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+function addDays(d, n) { return daysAgo(-n, d); }
+
+/* --- reads that views need, so no view imports data-study.js ------------ */
+
+export function studySheets() { return STUDY_SHEETS; }
+export function sheetById(id) { return STUDY_SHEETS.find((s) => s.id === id) || null; }
+export function studyPerson(id) { return STUDY_PEOPLE[id] || { name: id, initial: '?' }; }
+export function studyChoices() {
+  return { cues: STUDY_CUES, places: STUDY_PLACES, times: STUDY_TIMES };
+}
+
+export function deckById(id) { return (state.decks || []).find((d) => d.id === id) || null; }
+/** The deck the student is working on: the most recently made. */
+export function activeDeck() {
+  const ds = state.decks || [];
+  return ds.length ? ds[ds.length - 1] : null;
+}
+export function deckLessons(deck) {
+  const s = deck && sheetById(deck.sheetId);
+  return s ? s.lessons : [];
+}
+export function deckLesson(deck, lessonId) {
+  return deckLessons(deck).find((l) => l.id === lessonId) || null;
+}
+export function deckHabit(deck) { return deck && deck.habitId ? habitById(deck.habitId) : null; }
+
+/* --- mutations ----------------------------------------------------------- */
+
+/** A build's output. The lessons stay on the sheet fixture; the deck holds
+    only what is the student's own: which sheet, and when the exam is. */
+export function createDeck({ sheetId, examInDays = 9 } = {}) {
+  const sheet = sheetById(sheetId);
+  if (!sheet) return null;
+  const deck = {
+    id: 'dk-' + Math.random().toString(36).slice(2, 8),
+    sheetId,
+    course: sheet.course,
+    title: sheet.title,
+    createdOn: iso(today()),
+    examOn: iso(addDays(today(), Math.max(2, examInDays))),
+    habitId: null,
+  };
+  state.decks.push(deck);
+  commit({ type: 'deck-create', id: deck.id });
+  return deck;
+}
+
+/** The implementation intention: when, where, and the cue. Re-committing edits
+    the same habit rather than making a second one. */
+export function commitToStudy(deckId, { cue, place, time } = {}) {
+  const deck = deckById(deckId);
+  if (!deck) return null;
+  const prompt = [cue, place && place !== 'Wherever I am' ? place.toLowerCase() : '']
+    .filter(Boolean).join(', ');
+  let h = deckHabit(deck);
+  if (h) {
+    h.prompt = prompt;
+    h.time = time || h.time;
+  } else {
+    h = {
+      id: 'h-study-' + deck.id,
+      behavior: 'One ' + deck.course + ' lesson',
+      prompt,
+      celebration: 'Done for tonight.',
+      why: 'Ready for the exam without cramming.',
+      days: [0, 1, 2, 3, 4, 5, 6],
+      time: time || '19:30',
+      category: 'c-mind',
+      archived: false,
+      history: [],
+      fromDeck: deck.id,
+    };
+    /* A session finished before the commitment still counts as kept. */
+    attemptsFor(deck).forEach((a) => { if (!h.history.includes(a.on)) h.history.push(a.on); });
+    state.habits.push(h);
+    deck.habitId = h.id;
+  }
+  commit({ type: 'study-commit', id: deck.id });
+  return h;
+}
+
+/** A finished session. Records the attempt and, if the student has committed
+    to a time, checks that habit in for today. One commit, so the player sees
+    one re-render, not two. */
+export function recordAttempt(deckId, { kind, lessonId = null, right = 0, of = 0 } = {}) {
+  const deck = deckById(deckId);
+  if (!deck) return null;
+  const a = { deckId, kind, lessonId, on: iso(today()), right, of };
+  state.attempts.push(a);
+  const h = deckHabit(deck);
+  if (h && !h.history.includes(a.on)) h.history.push(a.on);
+  commit({ type: 'study-attempt', id: deckId });
+  return a;
+}
+
+export function joinStudyGroup(id) {
+  const g = studyGroupById(id);
+  if (!g || g.joined) return;
+  g.joined = true;
+  if (!g.members.includes('me')) g.members.push('me');
+  commit({ type: 'study-group-join', id });
+}
+
+export function rsvpStudySession(id, going) {
+  const g = studyGroupById(id);
+  if (!g) return;
+  const list = g.session.going;
+  const at = list.indexOf('me');
+  if (going && at < 0) list.push('me');
+  if (!going && at >= 0) list.splice(at, 1);
+  commit({ type: 'study-rsvp', id });
+}
+
+export function sendStudyMessage(id, text) {
+  const g = studyGroupById(id);
+  const t = (text || '').trim();
+  if (!g || !t) return;
+  g.messages.push({ who: 'me', text: t, at: 0 });
+  commit({ type: 'study-message', id });
+}
+
+/* --- selectors ----------------------------------------------------------- */
+
+export function studyGroups() { return state.studyGroups || []; }
+export function studyGroupById(id) { return studyGroups().find((g) => g.id === id) || null; }
+export function studyGroupForDeck(deck) {
+  return deck ? studyGroups().find((g) => g.sheetId === deck.sheetId) || null : null;
+}
+/** Has the student finished a session today? Shown to their group as a name
+    in a list, never as a rank. */
+export function studiedToday(deck) {
+  const on = iso(today());
+  return attemptsFor(deck).some((a) => a.on === on);
+}
+
+export function daysToExam(deck) {
+  return Math.round((fromIso(deck.examOn) - today()) / 86400000);
+}
+
+function attemptsFor(deck) {
+  return (state.attempts || []).filter((a) => a.deckId === deck.id);
+}
+function learnedOn(deck, lessonId) {
+  const a = attemptsFor(deck).find((x) => x.kind === 'learn' && x.lessonId === lessonId);
+  return a ? a.on : null;
+}
+
+/**
+ * The whole plan, from the day the deck was made to the day before the exam.
+ *
+ *   [{ on, date, isToday, isEve, items: [{ kind, lessonId, minutes, done }] }]
+ *
+ * kind: 'learn' (a new lesson) · 'review' (questions only, one lesson) ·
+ *       'mixed' (questions from every lesson so far, interleaved).
+ *
+ * Learned lessons sit on the day they were actually learned. Unlearned ones
+ * are laid out from today forward, one a day, two only if the calendar
+ * genuinely runs out. Reviews follow REVIEW_GAPS from the real learn date and
+ * obey REVIEW_CAP. The eve of the exam is a single mixed review.
+ */
+export function studyPlan(deck) {
+  if (!deck) return [];
+  return cached('plan:' + deck.id, () => {
+    const lessons = deckLessons(deck);
+    const start = fromIso(deck.createdOn);
+    const exam = fromIso(deck.examOn);
+    const t = today();
+    const days = [];
+    for (let d = start; d < exam; d = addDays(d, 1)) {
+      days.push({ on: iso(d), date: d, isToday: iso(d) === iso(t), isEve: false, items: [] });
+    }
+    if (!days.length) return days;
+    const byOn = new Map(days.map((d) => [d.on, d]));
+    const attempts = attemptsFor(deck);
+    const doneOn = (kind, lessonId, on) =>
+      attempts.some((a) => a.kind === kind && a.lessonId === lessonId && a.on === on);
+
+    /* The eve is reserved for the mixed review when there is room for it. */
+    const eve = days.length >= 3 ? days[days.length - 1] : null;
+    if (eve) eve.isEve = true;
+    const learnable = days.filter((d) => d !== eve);
+
+    /* 1. Learning. */
+    const learnDate = {};
+    lessons.forEach((l) => { const on = learnedOn(deck, l.id); if (on) learnDate[l.id] = on; });
+    const pending = lessons.filter((l) => !learnDate[l.id]);
+    const learnedToday = lessons.some((l) => learnDate[l.id] === iso(t));
+    let cursor = learnable.findIndex((d) => d.date >= t);
+    if (cursor >= 0 && learnedToday) cursor += 1;
+    if (cursor < 0) cursor = learnable.length;
+    const slots = Math.max(1, learnable.length - cursor);
+    const perDay = Math.max(1, Math.ceil(pending.length / slots));
+    pending.forEach((l, i) => {
+      const day = learnable[Math.min(learnable.length - 1, cursor + Math.floor(i / perDay))];
+      if (day) learnDate[l.id] = day.on;
+    });
+    lessons.forEach((l) => {
+      const day = byOn.get(learnDate[l.id]);
+      if (day) day.items.push({ kind: 'learn', lessonId: l.id, minutes: l.minutes,
+        done: doneOn('learn', l.id, day.on) });
+    });
+
+    /* 2. Reviews, capped. */
+    lessons.forEach((l) => {
+      const base = learnDate[l.id] && fromIso(learnDate[l.id]);
+      if (!base) return;
+      REVIEW_GAPS.forEach((gap) => {
+        let i = learnable.findIndex((d) => d.on === iso(addDays(base, gap)));
+        if (i < 0) return;
+        while (i < learnable.length &&
+               learnable[i].items.filter((x) => x.kind === 'review').length >= REVIEW_CAP) i++;
+        const day = learnable[i];
+        if (!day || day.items.some((x) => x.kind === 'review' && x.lessonId === l.id)) return;
+        day.items.push({ kind: 'review', lessonId: l.id, minutes: REVIEW_MINUTES,
+          done: doneOn('review', l.id, day.on) });
+      });
+    });
+
+    /* 3. The eve. */
+    if (eve) eve.items.push({ kind: 'mixed', lessonId: null, minutes: MIXED_MINUTES,
+      done: doneOn('mixed', null, eve.on) });
+
+    /* Learning before reviewing within a day. */
+    const order = { learn: 0, review: 1, mixed: 2 };
+    days.forEach((d) => d.items.sort((a, b) => order[a.kind] - order[b.kind]));
+    return days;
+  });
+}
+
+/** Tonight, or null if the plan has no today (exam passed, or not started). */
+export function studyTonight(deck) {
+  const day = studyPlan(deck).find((d) => d.isToday) || null;
+  if (!day) return null;
+  const left = day.items.filter((x) => !x.done);
+  return {
+    day,
+    next: left[0] || null,
+    minutesLeft: left.reduce((n, x) => n + x.minutes, 0),
+    minutesTotal: day.items.reduce((n, x) => n + x.minutes, 0),
+    done: day.items.length > 0 && !left.length,
+  };
+}
+
+/** Per lesson: learned or not, and the latest score. */
+export function deckMastery(deck) {
+  const attempts = attemptsFor(deck);
+  const lessons = deckLessons(deck).map((l) => {
+    const mine = attempts.filter((a) => a.lessonId === l.id);
+    const last = mine[mine.length - 1];
+    return { id: l.id, title: l.title, learned: mine.some((a) => a.kind === 'learn'),
+      reviews: mine.filter((a) => a.kind === 'review').length,
+      last: last ? { right: last.right, of: last.of } : null };
+  });
+  return { lessons, learned: lessons.filter((l) => l.learned).length, of: lessons.length };
+}
+
+/**
+ * The cards for one session.
+ *   learn   the lesson as written
+ *   review  that lesson's questions only, no idea cards
+ *   mixed   two questions from each learned lesson, dealt round-robin so
+ *           consecutive cards come from different lessons (interleaving)
+ */
+export function sessionCards(deck, kind, lessonId) {
+  const isQ = (c) => c.kind === 'recall' || c.kind === 'check';
+  if (kind === 'learn') return (deckLesson(deck, lessonId) || { cards: [] }).cards;
+  if (kind === 'review') return (deckLesson(deck, lessonId) || { cards: [] }).cards.filter(isQ).slice(0, 4);
+  const learned = deckMastery(deck).lessons.filter((l) => l.learned).map((l) => deckLesson(deck, l.id));
+  const pools = (learned.length ? learned : deckLessons(deck)).map((l) => l.cards.filter(isQ).slice(0, 2));
+  const out = [];
+  for (let r = 0; r < 2; r++) pools.forEach((p) => { if (p[r]) out.push(p[r]); });
+  return out.slice(0, 10);
+}
+
+/**
+ * The reminders FADE. A reminder schedule the student cannot outgrow trains
+ * them to wait for the phone to tell them, and on the days it does not, they
+ * study less. So the schedule is derived from the real study streak:
+ *
+ *   streak 0 to 2   two: at the time, and a second nudge 45 minutes later
+ *   streak 3 to 6   one: at the time
+ *   streak 7 +      quiet: only if you have not started 45 minutes after
+ *
+ * Every reminder quotes the student's own plan back to them, and none of them
+ * mention a streak or what would be lost. No guilt.
+ */
+export function reminderPlan(deck) {
+  const h = deckHabit(deck);
+  if (!h) return null;
+  const streak = streakOf(h);
+  const later = shiftTime(h.time, 45);
+  if (streak < 3) return { stage: 'two', streak, label: 'Two reminders for now',
+    when: ['Around ' + h.time, 'At ' + later + ' if you have not started'] };
+  if (streak < 7) return { stage: 'one', streak, label: 'One reminder',
+    when: ['Around ' + h.time] };
+  return { stage: 'quiet', streak, label: 'Quiet',
+    when: ['Only at ' + later + ', and only if you have not started'] };
+}
+
+function shiftTime(hhmm, mins) {
+  const [h, m] = (hhmm || '19:30').split(':').map(Number);
+  const t = (h * 60 + m + mins) % 1440;
+  return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+}
+
+/** What tonight's notification would say. The student's words first. */
+export function studyNotification(deck) {
+  const h = deckHabit(deck);
+  const tonight = studyTonight(deck);
+  if (!h || !tonight || !tonight.next) return null;
+  const n = tonight.next;
+  const what = n.kind === 'learn' ? 'Lesson: ' + deckLesson(deck, n.lessonId).title
+    : n.kind === 'review' ? 'Quick review: ' + deckLesson(deck, n.lessonId).title
+    : 'Mixed review, everything so far';
+  const cue = h.prompt ? h.prompt.charAt(0).toUpperCase() + h.prompt.slice(1) : 'Tonight';
+  return { title: cue, body: what + '. ' + tonight.minutesLeft + ' min, then you are done.' };
 }

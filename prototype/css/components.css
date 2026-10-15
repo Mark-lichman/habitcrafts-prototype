@@ -5846,3 +5846,463 @@ body:has(.devbar) .page { padding-block-end: 128px; }
   border: var(--stroke-hairline) solid var(--c-border-control);
 }
 .btn--quiet-danger:hover { background: var(--c-clay-surface); }
+
+
+/* ############################################################################
+   APPENDED SECTION — THE STUDENT LAYER                                  [E4]
+   Owned by js/views/study-*.js. Tonight, the sheet build, the deck, the lesson
+   player and its diagrams, the commitment, and study groups.
+
+   The room stays quiet so one object can be loud. On every student screen
+   that object is the `.hero`: tonight's lesson, the first-lesson ask, or the
+   group's next session. Everything else sits on surface and canvas.
+   ######################################################################### */
+
+/* --- layout ------------------------------------------------------------- */
+
+.study-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-24);
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .study-split { grid-template-columns: minmax(0, 1fr) 340px; }
+}
+.study-split__main,
+.study-split__rail { display: flex; flex-direction: column; gap: var(--space-24); min-inline-size: 0; }
+
+.study-panel { display: flex; flex-direction: column; gap: var(--space-12); }
+.study-panel__actions { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+
+.chip-row { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+
+/* --- the hero: the one loud object -------------------------------------- */
+
+.study-hero { display: flex; flex-direction: column; gap: var(--space-12); }
+.study-hero__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: var(--fvs-display);
+  font-optical-sizing: auto;
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1);
+  font-weight: var(--fw-h1);
+  letter-spacing: var(--ls-h1);
+  color: var(--c-hero-ink);
+}
+.study-hero .hero__body { margin: 0; display: flex; align-items: center; gap: var(--space-8); }
+.study-hero .icon { color: currentColor; }
+.study-hero__go { align-self: flex-start; }
+.study-hero__actions { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+/* A ghost button ON the hero. brand-600 ink would vanish into brand-700. */
+.study-hero__alt,
+.hero .btn--ghost.study-hero__alt {
+  color: var(--c-hero-ink);
+  border: var(--stroke-hairline) solid var(--c-hero-ink-muted);
+}
+.study-agenda {
+  margin: 0;
+  padding-inline-start: var(--space-24);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  color: var(--c-hero-ink);
+}
+
+/* --- tonight's list ------------------------------------------------------ */
+
+.study-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-12); }
+.study-item { display: flex; gap: var(--space-12); align-items: flex-start; }
+.study-item__mark {
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: var(--radius-full);
+  border: var(--stroke-control) solid var(--c-border-control);
+  display: grid;
+  place-items: center;
+}
+.study-item.is-done .study-item__mark {
+  background: var(--c-sage-100);
+  border-color: var(--c-sage-600);
+  color: var(--c-sage-700);
+}
+.study-item__text { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+.study-item.is-done .study-item__text .t-body { color: var(--c-ink-muted); }
+
+.study-when { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.study-when li { display: flex; align-items: center; gap: var(--space-8); color: var(--c-ink); }
+.study-when .icon { color: var(--c-ink-muted); }
+
+/* --- the plan strip -------------------------------------------------------
+   Dots, not numbers. Shape AND fill carry the meaning, never colour alone:
+   circle = new lesson, square = review, diamond = mixed; open is to do,
+   filled is done. */
+
+.plan-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 var(--space-4);
+  display: flex;
+  gap: var(--space-4);
+  overflow-x: auto;
+}
+.plan-day {
+  flex: 1 0 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-4);
+  border-radius: var(--radius-sm);
+  border: var(--stroke-hairline) solid transparent;
+}
+.plan-day.is-today { background: var(--c-surface-tinted); border-color: var(--c-border-control); }
+.plan-day__dots {
+  min-block-size: 34px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+}
+.plan-day__label { font-size: var(--fs-caption); color: var(--c-ink-muted); white-space: nowrap; }
+.plan-day.is-today .plan-day__label { color: var(--c-ink-strong); font-weight: 600; }
+.plan-day--exam { color: var(--c-clay-600); }
+.plan-day--exam .plan-day__dots { justify-content: center; }
+
+.plan-dot {
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: var(--radius-full);
+  border: var(--stroke-control) solid currentColor;
+}
+.plan-dot.is-done { background: currentColor; }
+.plan-dot--learn  { color: var(--c-brand-600); }
+.plan-dot--review { color: var(--c-teal-650); border-radius: 2px; }
+.plan-dot--mixed  { color: var(--c-amber-700); border-radius: 1px; transform: rotate(45deg); }
+
+.plan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  margin: 0;
+  font-size: var(--fs-caption);
+  color: var(--c-ink-muted);
+}
+.plan-legend span { display: inline-flex; align-items: center; gap: var(--space-4); }
+
+.plan-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.plan-list__day {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: var(--space-12);
+  padding-block: var(--space-8);
+  border-block-end: var(--stroke-hairline) solid var(--c-border);
+}
+.plan-list__day.is-today .plan-list__date { color: var(--c-brand-600); }
+.plan-list__date { color: var(--c-ink-muted); }
+.plan-list__items { display: flex; flex-direction: column; gap: 2px; }
+.plan-list__items .icon { color: var(--c-sage-700); margin-inline-end: 4px; vertical-align: -3px; }
+
+/* --- the mock notification (prototype only) ------------------------------ */
+
+.study-note {
+  position: fixed;
+  inset-block-start: var(--space-12);
+  inset-inline: var(--space-12);
+  margin-inline: auto;
+  max-inline-size: 420px;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-12) var(--space-12) var(--space-16);
+  background: var(--c-surface-raised);
+  border: var(--stroke-hairline) solid var(--c-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  animation: study-note-in var(--dur-slow) var(--ease-enter);
+}
+.study-note[hidden] { display: none; }
+.study-note__app {
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--radius-xs);
+  display: grid;
+  place-items: center;
+  background: var(--c-brand-600);
+  color: var(--c-on-brand);
+}
+.study-note__text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-inline-size: 0; font-size: var(--fs-body-sm); line-height: var(--lh-body-sm); color: var(--c-ink); }
+.study-note__text strong { color: var(--c-ink-strong); }
+@keyframes study-note-in {
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* --- bring a sheet --------------------------------------------------------- */
+
+.study-new { display: flex; flex-direction: column; gap: var(--space-32); }
+.study-new section { display: flex; flex-direction: column; gap: var(--space-12); }
+.study-drop .icon { inline-size: 32px; block-size: 32px; color: var(--c-brand-600); }
+
+.sheet-picks { display: grid; gap: var(--space-12); grid-template-columns: 1fr; }
+@media (min-width: 600px) { .sheet-picks { grid-template-columns: 1fr 1fr; } }
+.sheet-pick { display: flex; flex-direction: column; gap: var(--space-8); text-align: start; }
+.sheet-pick.is-picked { box-shadow: inset 0 0 0 2px var(--c-brand-600); }
+.sheet-pick__kind { color: var(--c-ink-muted); }
+
+/* The sheet, drawn as the paper it is. */
+.sheet-paper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-12) var(--space-16);
+  background: var(--c-surface);
+  border: var(--stroke-hairline) solid var(--c-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  color: var(--c-ink);
+  text-align: start;
+}
+.sheet-paper__line {
+  display: block;
+  padding: 2px var(--space-4);
+  border-radius: var(--radius-xs);
+  transition: background-color var(--dur-base) var(--ease-standard), color var(--dur-base) var(--ease-standard);
+}
+.sheet-paper--peek { color: var(--c-ink-muted); }
+.sheet-paper--numbered { padding-inline-start: var(--space-32); }
+.sheet-paper--numbered .sheet-paper__line { display: list-item; }
+.sheet-paper--numbered .sheet-paper__line::marker { color: var(--c-ink-subtle); }
+.sheet-paper__line.is-read { background: var(--c-sage-100); color: var(--c-ink-strong); }
+.source-building .sheet-paper { inline-size: min(460px, 100%); }
+
+.sheet-details summary { cursor: pointer; min-block-size: var(--target-min); display: flex; align-items: center; }
+
+/* --- the deck ------------------------------------------------------------ */
+
+.study-lessons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-8); }
+.study-lesson {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-12);
+  align-items: center;
+  padding: var(--space-12) var(--space-16);
+  background: var(--c-surface);
+  border: var(--stroke-hairline) solid var(--c-border);
+  border-radius: var(--radius-md);
+}
+.study-lesson__n {
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  background: var(--c-canvas-sunken);
+  color: var(--c-ink-muted);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+}
+.study-lesson.is-done .study-lesson__n { background: var(--c-sage-100); color: var(--c-sage-700); }
+.study-lesson__body { display: flex; flex-direction: column; gap: 2px; }
+.study-lesson__title { color: var(--c-ink-strong); }
+
+.deck-list { list-style: none; margin: 0 0 var(--space-24); padding: 0; display: flex; flex-direction: column; gap: var(--space-12); }
+.deck-row { display: flex; flex-direction: column; gap: var(--space-12); text-decoration: none; color: inherit; }
+.deck-row__body { display: flex; flex-direction: column; gap: var(--space-4); }
+
+/* --- the lesson player -----------------------------------------------------
+   Focus mode: fixed over everything, no navigation. Cards are full height and
+   snap, so the gesture is a feed's; the count and the segments say it ends. */
+
+.player {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-canvas);
+}
+.player__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-16);
+  border-block-end: var(--stroke-hairline) solid var(--c-border);
+  background: var(--c-canvas);
+}
+.player__meta { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; gap: var(--space-8); }
+.player__title { margin: 0; color: var(--c-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player__progress { display: flex; gap: var(--space-4); }
+.player__seg {
+  flex: 1;
+  block-size: 4px;
+  border-radius: var(--radius-full);
+  background: var(--c-canvas-sunken);
+  transition: background-color var(--dur-base) var(--ease-standard);
+}
+.player__seg.is-on { background: var(--c-brand-600); }
+.player__count { color: var(--c-ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.player__feed {
+  flex: 1;
+  min-block-size: 0;     /* without it the column grows to its content and never scrolls */
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y proximity;
+}
+.pcard {
+  min-block-size: calc(100dvh - 72px);
+  scroll-snap-align: start;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-32) var(--space-16);
+}
+.pcard[hidden] { display: none; }
+.pcard + .pcard { border-block-start: var(--stroke-hairline) solid var(--c-border); }
+.pcard__inner { inline-size: 100%; max-inline-size: 560px; display: flex; flex-direction: column; gap: var(--space-16); }
+.pcard__kicker { margin: 0; color: var(--c-ink-muted); }
+.pcard__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: var(--fvs-display);
+  font-optical-sizing: auto;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--fw-h2);
+  color: var(--c-ink-strong);
+}
+.pcard__body { margin: 0; font-size: var(--fs-body-lg); line-height: var(--lh-body-lg); color: var(--c-ink); }
+.pcard__body.t-muted { color: var(--c-ink-muted); }
+.pcard__actions { display: flex; flex-wrap: wrap; gap: var(--space-8); justify-content: flex-end; align-items: center; }
+.pcard__actions .icon { color: currentColor; }
+.pcard__grade { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); }
+.pcard__answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-16);
+  background: var(--c-surface-tinted);
+  border-radius: var(--radius-sm);
+}
+.pcard__answer p { margin: 0; }
+.pcard__line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  margin: var(--space-8) 0 0;
+  padding-block-start: var(--space-12);
+  border-block-start: var(--stroke-hairline) solid var(--c-border);
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  color: var(--c-ink-muted);
+}
+.pcard__line .icon { flex: none; margin-block-start: 1px; color: currentColor; }
+.pcard--done .pcard__inner { align-items: center; text-align: center; }
+.pcard--done .pcard__actions { justify-content: center; }
+
+.pcard__options { display: flex; flex-direction: column; gap: var(--space-8); }
+.opt {
+  min-block-size: var(--target-min);
+  padding: var(--space-12) var(--space-16);
+  text-align: start;
+  background: var(--c-surface);
+  color: var(--c-ink-strong);
+  border: var(--stroke-control) solid var(--c-border-control);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-body);
+  transition: background-color var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) { .opt:not([disabled]):hover { border-color: var(--c-brand-500); } }
+.opt[disabled] { cursor: default; }
+.opt.is-right { background: var(--c-sage-100); border-color: var(--c-sage-600); color: var(--c-sage-700); font-weight: 600; }
+.opt.is-wrong { background: var(--c-clay-surface); border-color: var(--c-clay-600); color: var(--c-clay-600); }
+.pcard__verdict { margin: 0; font-size: var(--fs-body); font-weight: 600; }
+.pcard__verdict.is-right { color: var(--c-sage-700); }
+.pcard__verdict.is-wrong { color: var(--c-clay-600); }
+
+/* --- the diagrams ---------------------------------------------------------- */
+
+.pcard__anim {
+  padding: var(--space-16);
+  background: var(--c-surface);
+  border: var(--stroke-hairline) solid var(--c-border);
+  border-radius: var(--radius-md);
+}
+.anim { display: block; inline-size: 100%; max-inline-size: 380px; block-size: auto; margin-inline: auto; overflow: visible; }
+.anim text { font-family: var(--font-ui); }
+.anim__label { font-size: 14px; font-weight: 600; fill: var(--c-ink-muted); }
+.anim__out { font-size: 14px; font-weight: 600; fill: var(--c-sage-700); }
+.anim__hide { opacity: 0; }
+.anim__carbon { fill: var(--c-brand-600); }
+.anim__chip { stroke-width: 1.5; }
+.anim__chip--atp  { fill: var(--c-sage-100);  stroke: var(--c-sage-600); }
+.anim__chip--nadh { fill: var(--c-brand-100); stroke: var(--c-brand-600); }
+.anim__chip-text { font-size: 14px; font-weight: 600; fill: var(--c-ink-strong); }
+.anim__track { fill: none; stroke: var(--c-canvas-sunken); stroke-width: 8; }
+.anim__runner { fill: var(--c-brand-600); }
+.anim__tally-n {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  fill: var(--c-ink-strong);
+  font-variant-numeric: tabular-nums;
+}
+.anim__axis { fill: none; stroke: var(--c-border-control); stroke-width: 1.5; }
+.anim__curve { fill: none; stroke: var(--c-brand-600); stroke-width: 3; stroke-linecap: round; }
+.anim__review { fill: none; stroke: var(--c-sage-600); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.anim__box { fill: var(--c-surface-tinted); stroke: var(--c-border-control); stroke-width: 1.5; }
+.anim__item { fill: var(--c-brand-600); }
+
+/* --- the commitment -------------------------------------------------------- */
+
+.study-commit { display: flex; flex-direction: column; gap: var(--space-24); }
+.study-commit section { display: flex; flex-direction: column; gap: var(--space-8); }
+.commit-sentence__text {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: var(--fvs-display);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  color: var(--c-ink-strong);
+}
+
+/* --- groups ---------------------------------------------------------------- */
+
+.study-grouprow { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-12); text-decoration: none; color: inherit; }
+.study-grouprow__body { display: flex; flex-direction: column; gap: var(--space-4); min-inline-size: 0; }
+.study-grouprow__body .icon { vertical-align: -3px; color: var(--c-ink-muted); }
+.group-code { gap: var(--space-12); }
+@media (min-width: 600px) {
+  .group-code { flex-direction: row; align-items: flex-end; }
+  .group-code .field { flex: 1; }
+}
+
+.study-thread { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-12); }
+.study-msg { display: flex; gap: var(--space-12); align-items: flex-start; }
+.study-msg__body { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+.study-compose { display: flex; gap: var(--space-8); align-items: center; }
+.study-compose .input { flex: 1; min-inline-size: 0; }
+
+.study-people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-8); }
+.study-person { display: flex; align-items: center; gap: var(--space-12); }
+.study-person__mark { margin-inline-start: auto; color: var(--c-sage-700); }
+
+/* The student nav has no "New habit": a student's habit is made by committing
+   to a study time, never from a blank form. */
+:root[data-experiment="student"] .nav-fab { display: none; }
+
+/* The meter's % label is styled for the hero; on the build card it needs ink. */
+.study-build .week-meter__label { color: var(--c-ink-muted); }
+
+.page--study > .hero { margin-block-end: var(--space-24); }

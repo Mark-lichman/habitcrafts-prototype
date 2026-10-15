@@ -88,6 +88,16 @@ const ROUTES = [
   { path: '/studio',             load: () => import('./views/studio.js') },
   { path: '/spaces',             load: () => import('./views/spaces.js') },
   { path: '/join',               load: () => import('./views/join.js') },
+
+  /* --- the student layer [E4] ------------------------------------------ */
+  { path: '/study',                  load: () => import('./views/study-tonight.js') },
+  { path: '/study/new',              load: () => import('./views/study-new.js') },
+  { path: '/study/sheets',           load: () => import('./views/study-sheets.js') },
+  { path: '/study/deck/:id',         load: () => import('./views/study-deck.js') },
+  { path: '/study/play/:deck/:item', load: () => import('./views/study-play.js') },
+  { path: '/study/commit/:deck',     load: () => import('./views/study-commit.js') },
+  { path: '/study/groups',           load: () => import('./views/study-groups.js') },
+  { path: '/study/group/:id',        load: () => import('./views/study-group.js') },
 ];
 
 /* The fallback when the URL names no route. It is CONFIGURATION, not a

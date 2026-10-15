@@ -54,6 +54,17 @@ const COACH_NAV = [
   { id: 'profile',      href: '#/profile',        icon: 'person',    label: 'You' },
 ];
 
+/* The student sits in a different chair too. A student has no use for six
+   habit destinations; they have tonight, their sheets and their group. The
+   study commitment is still an ordinary habit underneath, so Profile and
+   Progress keep working, but the front door is about one exam. */
+const STUDENT_NAV = [
+  { id: 'study',       href: '#/study',        icon: 'habits',    label: 'Tonight' },
+  { id: 'studySheets', href: '#/study/sheets', icon: 'library',   label: 'Sheets' },
+  { id: 'studyGroups', href: '#/study/groups', icon: 'community', label: 'Groups' },
+  { id: 'profile',     href: '#/profile',      icon: 'person',    label: 'You' },
+];
+
 /* --------------------------------------------------------------------------
    THE EXPERIMENTS
 
@@ -183,6 +194,26 @@ export const EXPERIMENTS = {
       plusPaywall: true,    /* HabitCrafts Plus — the wall sits on conversion */
     },
   },
+
+  student: {
+    id: 'student',
+    label: 'E4 · Students',
+    short: 'E4',
+    persona: 'You are a student with an exam in nine days, and every evening your phone wins.',
+    entry: '/study',
+    hypothesis:
+      'Students stuck in the doomscrolling cycle will study more often when their ' +
+      'own study sheet becomes short, finishable lessons tied to a moment they choose.',
+    ticket: null,
+    navBase: STUDENT_NAV,
+    nav: [],
+    flags: {
+      studySheet: true,     /* upload a study sheet, get a deck */
+      microLessons: true,   /* the finite card player */
+      studyReminders: true, /* the commitment, and reminders that fade */
+      studyGroups: true,    /* small groups with an agenda, no leaderboard */
+    },
+  },
 };
 
 export const EXPERIMENT_IDS = Object.keys(EXPERIMENTS);
@@ -275,6 +306,14 @@ const ROUTE_FLAGS = {
   '/coach': 'coach',
   '/coach/clients': 'coach',
   '/coach/client/:id': 'coach',
+  '/study': 'studySheet',
+  '/study/new': 'studySheet',
+  '/study/sheets': 'studySheet',
+  '/study/deck/:id': 'studySheet',
+  '/study/play/:deck/:item': 'microLessons',
+  '/study/commit/:deck': 'studyReminders',
+  '/study/groups': 'studyGroups',
+  '/study/group/:id': 'studyGroups',
 };
 
 /** Is this route's capability on in the active configuration? */

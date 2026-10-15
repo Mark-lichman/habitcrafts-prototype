@@ -146,5 +146,66 @@ const now = store.practiceLessons(pub)[0];
 ok(now.angle && now.angle !== wasAngle, `a card-level prompt changes that card (${wasAngle} → ${now.angle})`);
 ok(now.edited === true, 'and marks it edited, so the author can see what moved');
 
+/* ------------------------------------------------------------------------
+   THE STUDENT LAYER [E4]
+   ------------------------------------------------------------------------ */
+
+group('— the study plan is derived from attempts, and capped [E4] —');
+const deck = store.createDeck({ sheetId: 'sheet-bio-resp', examInDays: 9 });
+ok(!!deck && !('plan' in deck) && !('mastered' in deck), 'a deck stores no plan, no mastery, no due dates');
+let plan = store.studyPlan(deck);
+ok(plan.length === 9, `one plan day per day before the exam (${plan.length})`);
+ok(plan.every((d) => d.items.filter((x) => x.kind === 'review').length <= 2),
+   'never more than two reviews in a day');
+ok(plan.every((d) => d.items.filter((x) => x.kind === 'learn').length <= 1),
+   'with nine days for five lessons, never more than one new lesson a day');
+ok(plan[plan.length - 1].items.length === 1 && plan[plan.length - 1].items[0].kind === 'mixed',
+   'the eve of the exam is one mixed review');
+ok(store.studyTonight(deck).next.kind === 'learn' && store.studyTonight(deck).next.lessonId === 'L1',
+   'tonight starts with lesson 1');
+
+const tight = store.createDeck({ sheetId: 'sheet-bio-resp', examInDays: 3 });
+const tplan = store.studyPlan(tight);
+ok(tplan.flatMap((d) => d.items).filter((x) => x.kind === 'learn').length === 5,
+   `a short runway still fits all five lessons (${tplan.map((d) => d.items.length).join('/')})`);
+
+group('— finishing a session is the only thing that moves the plan [E4] —');
+store.recordAttempt(deck.id, { kind: 'learn', lessonId: 'L1', right: 3, of: 4 });
+plan = store.studyPlan(deck);
+ok(plan[0].items[0].done === true, 'lesson 1 is done on the day it was done');
+ok(plan[1].items.some((x) => x.kind === 'review' && x.lessonId === 'L1'), 'its first review lands the next day');
+ok(store.studyTonight(deck).done === true, 'tonight is then finished: a finish line, not a feed');
+ok(store.deckMastery(deck).learned === 1, 'mastery is counted from attempts');
+
+group('— a commitment is a habit, and the reminders fade off its streak [E4] —');
+const sh = store.commitToStudy(deck.id, { cue: 'When I pick up my phone to scroll', place: 'At my desk', time: '21:00' });
+ok(store.state.habits.includes(sh) && sh.fromDeck === deck.id, 'the commitment is an ordinary habit');
+ok(sh.history.length === 1, 'the session finished before committing still counts');
+ok(store.reminderPlan(deck).stage === 'two', 'streak 1: two reminders');
+const seedDays = (n) => { sh.history = Array.from({ length: n }, (_, i) => {
+  const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}); store.commitToStudy(deck.id, { cue: 'When I pick up my phone to scroll', place: 'At my desk', time: '21:00' }); };
+seedDays(4);
+ok(store.reminderPlan(deck).stage === 'one', 'streak 4: one reminder');
+seedDays(8);
+ok(store.reminderPlan(deck).stage === 'quiet', 'streak 8: only if you have not started');
+ok(store.state.habits.filter((x) => x.fromDeck === deck.id).length === 1, 're-committing edits, never duplicates');
+
+group('— sessions are mostly questions, and mixed reviews interleave [E4] —');
+const learnCards = store.sessionCards(deck, 'learn', 'L2');
+const qs = learnCards.filter((c) => c.kind === 'check' || c.kind === 'recall').length;
+ok(qs / learnCards.length >= 0.6, `a lesson is mostly questions (${qs} of ${learnCards.length})`);
+ok(store.sessionCards(deck, 'review', 'L1').every((c) => c.kind === 'check' || c.kind === 'recall'),
+   'a review is questions only');
+store.recordAttempt(deck.id, { kind: 'learn', lessonId: 'L2', right: 4, of: 5 });
+const mixed = store.sessionCards(deck, 'mixed', null);
+const fromLesson = (c) => store.deckLessons(deck).find((l) => l.cards.includes(c)).id;
+ok(mixed.every((c, i) => i === 0 || fromLesson(c) !== fromLesson(mixed[i - 1])),
+   'no two consecutive mixed cards come from the same lesson');
+const sheet = store.sheetById('sheet-bio-resp');
+ok(sheet.lessons.every((l) => l.cards.every((c) => sheet.lines[c.line - 1])),
+   'every card points at a real line of the sheet');
+
 console.log('\n' + (fails ? `${fails} FAILURE(S)` : 'all checks passed') + '\n');
 process.exit(fails ? 1 : 0);

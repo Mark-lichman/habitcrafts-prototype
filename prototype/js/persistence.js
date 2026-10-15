@@ -53,6 +53,7 @@
 import * as data from './data.js';
 import { sources, practices, enrolments, spaces } from './data-practices.js';
 import { coachClients, coachGoals, coachProposals, coachSessions } from './data-coach.js';
+import { STUDY_GROUPS } from './data-study.js';
 
 /* --------------------------------------------------------------------------
    THE SEED
@@ -89,6 +90,18 @@ export function seedState() {
        paid. Separate from `enrolments`, which is the whole cohort — this is
        the one row that belongs to the person holding the phone. */
     membership: { joined: [], plus: false },
+
+    /* --- the student layer [E4] --------------------------------------
+       decks     one per uploaded sheet: { id, sheetId, course, title,
+                 createdOn, examOn, habitId }. The lessons are NOT copied in;
+                 they are read from the sheet fixture, so there is one copy.
+       attempts  every finished session: { deckId, kind, lessonId, on,
+                 right, of }. The ONLY fact the plan, mastery and the study
+                 streak are computed from. No `mastered` field, no `due` field.
+       studyGroups  the groups, with `joined` and the student's RSVP. */
+    decks: [],
+    attempts: [],
+    studyGroups: structuredClone(STUDY_GROUPS).map((g) => Object.assign(g, { joined: false })),
   };
 }
 
@@ -106,7 +119,7 @@ export function seedState() {
    cost with no reader.
 -------------------------------------------------------------------------- */
 
-const STORAGE_KEY = 'hc:proto:v2';
+const STORAGE_KEY = 'hc:proto:v3';
 
 export const fixtureAdapter = {
   name: 'fixtures',
