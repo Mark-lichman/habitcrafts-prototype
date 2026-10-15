@@ -1268,10 +1268,13 @@ export function createDeck({ sheetId, examInDays = 9 } = {}) {
 export function setStudyTime({ cue, place, time } = {}) {
   const prompt = [cue, place && place !== 'Wherever I am' ? place.toLowerCase() : '']
     .filter(Boolean).join(', ');
-  let h = studyHabit();
+  /* An archived study habit comes back rather than being made twice: same id,
+     same history, same marks. */
+  let h = state.habits.find((x) => x.studyHabit) || null;
   if (h) {
     h.prompt = prompt;
     h.time = time || h.time;
+    h.archived = false;
   } else {
     h = {
       id: 'h-study',

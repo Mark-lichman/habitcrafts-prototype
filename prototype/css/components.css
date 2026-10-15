@@ -6344,3 +6344,8 @@ a.btn--gold:hover,
 @media (hover: hover) and (pointer: fine) {
   .btn--primary:hover { background: var(--c-primary-hover); }
 }
+
+/* --- "Do one short lesson" offered as a habit on Today (E4) --------------- */
+.study-offer { margin-block-start: var(--space-12); border-style: dashed; border-color: var(--c-border-control); }
+.study-habit-link { display: inline-flex; align-items: center; gap: var(--space-4); margin-block-start: var(--space-4); font-size: var(--fs-body-sm); }
+.study-offer .icon { color: currentColor; }

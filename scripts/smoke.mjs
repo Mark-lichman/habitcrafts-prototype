@@ -196,6 +196,11 @@ ok(store.reminderPlan(deck).stage === 'one', 'streak 4: one reminder');
 seedDays(8);
 ok(store.reminderPlan(deck).stage === 'quiet', 'streak 8: only if you have not started');
 ok(store.state.habits.filter((x) => x.studyHabit).length === 1, 'setting the time again edits, never duplicates');
+store.archiveHabit(sh.id);
+ok(store.studyHabit() === null, 'an archived study habit is not the active one');
+const back = store.setStudyTime(T);
+ok(back === sh && !sh.archived && store.state.habits.filter((x) => x.studyHabit).length === 1,
+   'adding it again restores the same habit, history and all');
 
 group('— sessions are mostly questions, and mixed reviews interleave [E4] —');
 const learnCards = store.sessionCards(deck, 'learn', 'L2');

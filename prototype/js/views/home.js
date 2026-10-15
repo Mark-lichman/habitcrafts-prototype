@@ -47,6 +47,8 @@
 import * as store from '../store.js';
 import { longDate, today, WEEKDAY, MONTH, todaysLessonId } from '../data.js';
 import { html, icon, cls, plural, on, restoreRings } from '../ui.js';
+import { flag } from '../config.js';
+import { itemLabel, itemKey } from './study-tonight.js';
 
 export const meta = {
   title: 'Today',
@@ -101,6 +103,7 @@ function habitCard(h) {
         <div class="habit-card__body">
           ${title}
           <p class="habit-card__meta">${metaLine}</p>
+          ${h.studyHabit && flag('studyReminders') ? studyLink(done) : ''}
           <p class="habit-card__echo" data-echo hidden></p>
         </div>
         <button class="btn btn--ghost btn--sm habit-card__undo" type="button" data-undo hidden>Undo</button>
@@ -117,6 +120,33 @@ function habitCard(h) {
         </button>
       </article>
     </li>`;
+}
+
+/* The study habit's way in [E4]. The ring still checks it in, as with any
+   habit, but the point of this habit is the lesson, so the card says which
+   one is next and opens it. Finishing the lesson checks the habit in too. */
+function studyLink(done) {
+  const deck = store.activeDeck();
+  const tonight = deck && store.studyTonight(deck);
+  if (!deck) return html`<a class="text-link study-habit-link" href="#/study/new">Bring a study sheet ${icon('arrow', 'icon--sm')}</a>`;
+  if (!tonight || !tonight.next || done) return '';
+  return html`
+    <a class="text-link study-habit-link" href="#/study/play/${deck.id}/${itemKey(tonight.next)}">
+      ${icon('play', 'icon--sm')} ${itemLabel(deck, tonight.next)}, ${plural(tonight.next.minutes, 'min', '')}
+    </a>`;
+}
+
+/* Offered in the student configuration until a study habit exists: doing a
+   lesson is a habit like any other, and this is where habits are made. */
+function studyOffer() {
+  return html`
+    <article class="card habit-card study-offer">
+      <div class="habit-card__body">
+        <h3 class="habit-card__title">Do one short lesson</h3>
+        <p class="habit-card__meta">Pick when and where. Lessons from your study sheets fill that moment.</p>
+      </div>
+      <a class="btn btn--primary btn--sm" href="#/study/when">${icon('plus', 'icon--sm')} Add as a habit</a>
+    </article>`;
 }
 
 /* The 270° day arc. HC.refreshDay() fills it from the habit count — the
@@ -274,6 +304,7 @@ export function render() {
           : !due.length ? nothingDueState()
           : html`
             <ul class="habit-list">${due.map(habitCard)}</ul>
+            ${flag('studyReminders') && !store.studyHabit() ? studyOffer() : ''}
             ${doneState(due.length)}
 
             <p style="margin-block-start:var(--space-16)">
