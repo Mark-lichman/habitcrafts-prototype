@@ -1,19 +1,26 @@
 /* ============================================================================
    HabitCrafts — views/study-commit.js
-   WHEN WILL YOU DO THE NEXT ONE?  #/study/commit/:deck                [E4]
+   WHEN WILL YOU STUDY?  #/study/when                                   [E4]
 
-   An implementation intention: a cue, a time and a place, chosen by the
-   student and shown back to them as one sentence before they save it. Saying
-   when and where is what turns "I should study" into something that happens;
-   a reminder on its own does much less.
+   THE FIRST QUESTION, NOT THE LAST. The student picks the moment before they
+   bring any material. The habit is the frame and the lessons fill it: a
+   student who has decided "after dinner, at my desk" has already done the hard
+   part, and a sheet uploaded into that decision has somewhere to go. Asking
+   after the first lesson, as the first build did, made the time an
+   afterthought to the content.
+
+   An implementation intention: a cue, a time and a place, shown back as one
+   sentence before saving. Saying when and where is what turns "I should
+   study" into something that happens; a reminder on its own does much less.
 
    THE CUE LIST ENDS WITH THE SCROLL. "When I pick up my phone to scroll" ties
-   the lesson to the exact moment the evening usually goes, instead of to a
-   clock time the phone will win. It is offered, not selected by default:
-   naming your own weak moment has to be the student's choice.
+   the lesson to the exact moment the evening usually goes. It is offered, not
+   selected by default: naming your own weak moment is the student's choice.
 
-   It is saved as an ordinary habit (store.commitToStudy), so the study streak
-   and the fading reminders come from the habit layer for free.
+   Saved as ONE ordinary habit (store.setStudyTime). Every deck's sessions
+   check it in, so the streak and the fading reminders come from the habit
+   layer for free. Also rendered by study-tonight.js as the front door when no
+   study time exists yet.
    ========================================================================= */
 
 import * as store from '../store.js';
@@ -22,18 +29,18 @@ import { flag } from '../config.js';
 import { html, icon, on } from '../ui.js';
 
 export const meta = {
-  title: 'Pick a time',
+  title: 'When will you study?',
   nav: 'study',
   level: 1,
 };
 
 let draft = null;
 
-function ensureDraft(deck) {
-  if (draft && draft.deckId === deck.id) return draft;
-  const h = store.deckHabit(deck);
+function ensureDraft() {
+  if (draft) return draft;
+  const h = store.studyHabit();
   const c = store.studyChoices();
-  draft = { deckId: deck.id, cue: c.cues[0], place: c.places[0], time: h ? h.time : c.times[1] };
+  draft = { cue: c.cues[0], place: c.places[0], time: h ? h.time : c.times[1] };
   return draft;
 }
 
@@ -46,31 +53,29 @@ function chips(name, values, current) {
     </div>`;
 }
 
-export function sentence(d, course) {
+export function sentence(d) {
   const place = d.place === 'Wherever I am' ? '' : ', ' + d.place.toLowerCase();
-  return d.cue + place + ', around ' + d.time + ', I will do one ' + course + ' lesson.';
+  return d.cue + place + ', around ' + d.time + ', I will do one short lesson.';
 }
 
-export function render(params) {
+/** `asFrontDoor`: rendered as #/study itself, so there is no back link and
+    the heading speaks to someone who has not started. */
+export function render(params, asFrontDoor) {
   if (!flag('studyReminders')) return String(html`<div class="page"><div class="empty-state">
     <p class="empty-state__title">Study times are off in this configuration</p></div></div>`);
-  const deck = store.deckById(params.deck);
-  if (!deck) return String(html`<div class="page"><div class="empty-state">
-    <p class="empty-state__title">That sheet is not here</p>
-    <a class="btn btn--primary" href="#/study">Back to tonight</a></div></div>`);
-  const d = ensureDraft(deck);
+  const d = ensureDraft();
   const c = store.studyChoices();
-  const editing = !!store.deckHabit(deck);
+  const editing = !!store.studyHabit();
 
   return String(html`
     <div class="page page--read">
-      <a class="page-back" href="#/study">${icon('arrow-back', 'icon--sm')} Tonight</a>
+      ${asFrontDoor ? '' : html`<a class="page-back" href="#/study">${icon('arrow-back', 'icon--sm')} Tonight</a>`}
       <header class="page-head">
         <div class="page-head__text">
-          <h1 class="t-h1">When will you do the next one?</h1>
+          <h1 class="t-h1">${editing ? 'Change your study time' : 'When will you study?'}</h1>
           <p class="page-head__sub t-body">
-            Pick the moment, not just the hour. People who decide when and where
-            follow through far more often than people who just mean to.
+            Start with the moment, not the material. Pick when and where, then
+            bring your study sheet. Your lessons will be short enough to fit.
           </p>
         </div>
       </header>
@@ -90,23 +95,26 @@ export function render(params) {
         </section>
 
         <section class="card study-panel commit-sentence" aria-live="polite">
-          <p class="t-label t-muted">Your plan</p>
-          <p class="commit-sentence__text">${sentence(d, deck.course)}</p>
+          <p class="t-label t-muted">Your study habit</p>
+          <p class="commit-sentence__text">${sentence(d)}</p>
           <p class="t-body-sm t-muted">
-            We will remind you twice at first, then less, then only if you have
-            not started. The reminder will say this sentence back to you.
+            People who decide when and where follow through far more often than
+            people who just mean to. We remind you twice at first, then less, then
+            only if you have not started, and the reminder says this back to you.
           </p>
         </section>
 
         <div class="source-actions">
-          <button class="btn btn--primary" type="button" data-save>${editing ? 'Save changes' : 'That is my plan'}</button>
-          <a class="btn btn--ghost" href="#/study">Not now</a>
+          <button class="btn btn--primary" type="button" data-save>
+            ${editing ? 'Save changes' : 'That is my study time'}
+          </button>
+          ${asFrontDoor ? '' : html`<a class="btn btn--ghost" href="#/study">Not now</a>`}
         </div>
       </div>
     </div>`);
 }
 
-export function mount(root, params) {
+export function mount(root) {
   /* Bound once per root (see create.js): mount() runs again on every refresh. */
   if (root.__hcStudyCommitBound) return;
   root.__hcStudyCommitBound = true;
@@ -117,8 +125,10 @@ export function mount(root, params) {
   });
   on(root, 'click', '[data-save]', () => {
     if (!draft) return;
-    store.commitToStudy(params.deck, draft);
+    const first = !store.studyHabit();
+    store.setStudyTime(draft);
     draft = null;
-    router.go('/study');
+    /* First time: the habit exists, now give it something to hold. */
+    router.go(first && !store.activeDeck() ? '/study/new' : '/study');
   });
 }

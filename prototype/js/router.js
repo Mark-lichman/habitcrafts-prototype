@@ -95,7 +95,7 @@ const ROUTES = [
   { path: '/study/sheets',           load: () => import('./views/study-sheets.js') },
   { path: '/study/deck/:id',         load: () => import('./views/study-deck.js') },
   { path: '/study/play/:deck/:item', load: () => import('./views/study-play.js') },
-  { path: '/study/commit/:deck',     load: () => import('./views/study-commit.js') },
+  { path: '/study/when',             load: () => import('./views/study-commit.js') },
   { path: '/study/groups',           load: () => import('./views/study-groups.js') },
   { path: '/study/group/:id',        load: () => import('./views/study-group.js') },
 ];

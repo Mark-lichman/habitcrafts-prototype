@@ -107,7 +107,7 @@ export function render(params) {
             <a class="btn btn--gold" href="#/study/play/${deck.id}/${itemKey(next)}">
               ${icon('play', 'icon--sm')} Start now
             </a>
-            ${habit ? '' : html`<a class="btn btn--ghost study-hero__alt" href="#/study/commit/${deck.id}">Pick a time instead</a>`}
+            ${habit ? '' : html`<a class="btn btn--ghost study-hero__alt" href="#/study/when">Pick a time instead</a>`}
           </div>
         </section>` : ''}
 
@@ -123,7 +123,7 @@ export function render(params) {
             <ol class="sheet-paper sheet-paper--numbered">
               ${sheet.lines.map((l) => html`<li class="sheet-paper__line">${l}</li>`)}
             </ol>
-            <p class="t-body-sm t-muted">From ${sheet.teacher}. Every card says which line it came from.</p>
+            <p class="t-body-sm t-muted">${sheet.teacher ? 'From ' + sheet.teacher + '.' : 'Your own notes.'} Every card says which line it came from.</p>
           </details>
         </section>
 

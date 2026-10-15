@@ -177,20 +177,25 @@ ok(plan[1].items.some((x) => x.kind === 'review' && x.lessonId === 'L1'), 'its f
 ok(store.studyTonight(deck).done === true, 'tonight is then finished: a finish line, not a feed');
 ok(store.deckMastery(deck).learned === 1, 'mastery is counted from attempts');
 
-group('— a commitment is a habit, and the reminders fade off its streak [E4] —');
-const sh = store.commitToStudy(deck.id, { cue: 'When I pick up my phone to scroll', place: 'At my desk', time: '21:00' });
-ok(store.state.habits.includes(sh) && sh.fromDeck === deck.id, 'the commitment is an ordinary habit');
-ok(sh.history.length === 1, 'the session finished before committing still counts');
+group('— the study time is ONE habit, set first, kept by any deck [E4] —');
+ok(store.studyHabit() === null, 'no study habit until the student picks a time');
+const T = { cue: 'When I pick up my phone to scroll', place: 'At my desk', time: '21:00' };
+const sh = store.setStudyTime(T);
+ok(store.state.habits.includes(sh) && sh.studyHabit === true, 'the study time is an ordinary habit');
+ok(sh.history.length === 1, 'the session finished before picking a time still counts');
+ok(store.deckHabit(deck) === sh && store.deckHabit(tight) === sh, 'every deck studies in the same habit');
+store.recordAttempt(tight.id, { kind: 'learn', lessonId: 'L1', right: 2, of: 4 });
+ok(sh.history.filter((d) => d === sh.history[0]).length === 1, 'two decks in one night check in once');
 ok(store.reminderPlan(deck).stage === 'two', 'streak 1: two reminders');
 const seedDays = (n) => { sh.history = Array.from({ length: n }, (_, i) => {
   const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-}); store.commitToStudy(deck.id, { cue: 'When I pick up my phone to scroll', place: 'At my desk', time: '21:00' }); };
+}); store.setStudyTime(T); };
 seedDays(4);
 ok(store.reminderPlan(deck).stage === 'one', 'streak 4: one reminder');
 seedDays(8);
 ok(store.reminderPlan(deck).stage === 'quiet', 'streak 8: only if you have not started');
-ok(store.state.habits.filter((x) => x.fromDeck === deck.id).length === 1, 're-committing edits, never duplicates');
+ok(store.state.habits.filter((x) => x.studyHabit).length === 1, 'setting the time again edits, never duplicates');
 
 group('— sessions are mostly questions, and mixed reviews interleave [E4] —');
 const learnCards = store.sessionCards(deck, 'learn', 'L2');

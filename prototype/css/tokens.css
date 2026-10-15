@@ -201,6 +201,7 @@
   --c-hero-ink-muted:  var(--l-brand-100); /* 7.04:1 on brand-700 ✅       [B]  */
   --c-hero-border:     transparent;
   --c-on-brand:        #FFFFFF;            /* label on brand-500/600 fills      */
+  --c-primary-hover:   var(--l-brand-700);  /* primary button hover fill, white label 8.23:1 */
   --c-on-gold:         var(--l-ink);       /* label on a gold FILL · 5.77:1 ✅
                                               NOT --c-ink: in Nightfall ink is
                                               light and sits at 1.27:1 on gold */
@@ -498,6 +499,9 @@
     --c-hero-ink-muted:  #C4D6E6;
     --c-hero-border:     var(--d-border);
     --c-on-brand:        var(--d-canvas); /* canvas label on --d-brand = 8.44:1 ✅ */
+    --c-primary-hover:   var(--c-brand-400); /* NOT brand-700: in dark that is the hero
+                                               surface, and the canvas label vanished.
+                                               canvas on #6E93B4 = 5.47:1 ✅ */
     --c-on-gold:         var(--d-canvas); /* label on a gold fill · 10.11:1 ✅      */
 
     --c-arc-on-hero:     var(--d-sage);           /* 5.0:1 on brand-hero ✅ (computed) */
@@ -579,6 +583,7 @@
   --c-hero-ink-muted:  #C4D6E6;
   --c-hero-border:     var(--d-border);
   --c-on-brand:        var(--d-canvas);
+  --c-primary-hover:   var(--c-brand-400); /* keep in sync with the media block above */
   --c-on-gold:         var(--d-canvas); /* label on a gold fill · 10.11:1 ✅      */
 
   --c-arc-on-hero:     var(--d-sage);           /* 5.0:1 on brand-hero ✅ (computed) */

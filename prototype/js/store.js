@@ -1178,8 +1178,10 @@ export function setGoal(clientId, statement) {
 /* ==========================================================================
    THE STUDENT LAYER                                              [E4]
 
-   A student uploads a study sheet, gets a deck of short lessons, commits to a
-   moment, and studies. Three rules, all enforced here rather than in a view:
+   A student picks WHEN they will study, then brings a study sheet, gets a deck
+   of short lessons, and studies in that moment. The habit comes first and the
+   lessons fill it: that is the HabitCrafts shape, and it is the order the front
+   door asks in. Three rules, all enforced here rather than in a view:
 
    1. ATTEMPTS ARE THE ONLY FACT. The plan, what is due tonight, mastery and
       the study streak are all computed from `state.attempts` and the exam
@@ -1193,10 +1195,12 @@ export function setGoal(clientId, statement) {
       three missed days is the exact failure students describe with Anki; a
       student opening the app to find 200 cards waiting closes it and scrolls.
 
-   3. A COMMITMENT IS A HABIT. "After dinner, at my desk, around 19:30" is
-      stored as an ordinary habit, and finishing any study session checks it
-      in. So the streak, the check-in history and Progress all work with no
-      second implementation, and the reminders can fade off the real streak.
+   3. THE STUDY TIME IS ONE HABIT. "After dinner, at my desk, around 19:30" is
+      stored as one ordinary habit for the student, not one per sheet: a
+      student has one evening, not one per course. Finishing a session from
+      ANY deck checks it in. So the streak, the check-in history and Progress
+      work with no second implementation, and the reminders fade off the real
+      streak. It is marked `studyHabit: true`, which is a role, not a fact.
    ========================================================================== */
 
 const REVIEW_GAPS = [1, 3, 7];   /* days after first learning a lesson */
@@ -1232,7 +1236,12 @@ export function deckLessons(deck) {
 export function deckLesson(deck, lessonId) {
   return deckLessons(deck).find((l) => l.id === lessonId) || null;
 }
-export function deckHabit(deck) { return deck && deck.habitId ? habitById(deck.habitId) : null; }
+/** The student's one study habit, or null before they have picked a time. */
+export function studyHabit() {
+  return state.habits.find((h) => h.studyHabit && !h.archived) || null;
+}
+/** Kept for the views' readability: every deck studies in the same habit. */
+export function deckHabit() { return studyHabit(); }
 
 /* --- mutations ----------------------------------------------------------- */
 
@@ -1248,28 +1257,25 @@ export function createDeck({ sheetId, examInDays = 9 } = {}) {
     title: sheet.title,
     createdOn: iso(today()),
     examOn: iso(addDays(today(), Math.max(2, examInDays))),
-    habitId: null,
   };
   state.decks.push(deck);
   commit({ type: 'deck-create', id: deck.id });
   return deck;
 }
 
-/** The implementation intention: when, where, and the cue. Re-committing edits
-    the same habit rather than making a second one. */
-export function commitToStudy(deckId, { cue, place, time } = {}) {
-  const deck = deckById(deckId);
-  if (!deck) return null;
+/** The implementation intention: when, where, and the cue. The first thing a
+    student does. Setting it again edits the same habit, never a second one. */
+export function setStudyTime({ cue, place, time } = {}) {
   const prompt = [cue, place && place !== 'Wherever I am' ? place.toLowerCase() : '']
     .filter(Boolean).join(', ');
-  let h = deckHabit(deck);
+  let h = studyHabit();
   if (h) {
     h.prompt = prompt;
     h.time = time || h.time;
   } else {
     h = {
-      id: 'h-study-' + deck.id,
-      behavior: 'One ' + deck.course + ' lesson',
+      id: 'h-study',
+      behavior: 'One short lesson',
       prompt,
       celebration: 'Done for tonight.',
       why: 'Ready for the exam without cramming.',
@@ -1278,19 +1284,18 @@ export function commitToStudy(deckId, { cue, place, time } = {}) {
       category: 'c-mind',
       archived: false,
       history: [],
-      fromDeck: deck.id,
+      studyHabit: true,
     };
-    /* A session finished before the commitment still counts as kept. */
-    attemptsFor(deck).forEach((a) => { if (!h.history.includes(a.on)) h.history.push(a.on); });
+    /* A session finished before the time was picked still counts as kept. */
+    (state.attempts || []).forEach((x) => { if (!h.history.includes(x.on)) h.history.push(x.on); });
     state.habits.push(h);
-    deck.habitId = h.id;
   }
-  commit({ type: 'study-commit', id: deck.id });
+  commit({ type: 'study-time', id: h.id });
   return h;
 }
 
-/** A finished session. Records the attempt and, if the student has committed
-    to a time, checks that habit in for today. One commit, so the player sees
+/** A finished session. Records the attempt and checks the study habit in for
+    today, whichever deck the session came from. One commit, so the player sees
     one re-render, not two. */
 export function recordAttempt(deckId, { kind, lessonId = null, right = 0, of = 0 } = {}) {
   const deck = deckById(deckId);

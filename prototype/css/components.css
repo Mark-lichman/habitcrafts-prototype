@@ -6306,3 +6306,41 @@ body:has(.devbar) .page { padding-block-end: 128px; }
 .study-build .week-meter__label { color: var(--c-ink-muted); }
 
 .page--study > .hero { margin-block-end: var(--space-24); }
+
+/* ############################################################################
+   APPENDED FIX — a link styled as a button keeps its label colour
+   base.css sets `a:hover { color: brand-700 }` (0,1,1), which beat
+   `.btn--primary { color: on-brand }` (0,1,0): hovering any <a class="btn
+   btn--primary"> painted brand-700 text on a brand-700 fill and the label
+   vanished. `.hero a` (0,1,1) did the same to gold buttons on the hero, white
+   on gold. The button variant owns its ink in every state.
+   ######################################################################### */
+
+a.btn--primary,
+a.btn--primary:hover { color: var(--c-on-brand); }
+
+a.btn--gold,
+a.btn--gold:hover,
+.hero a.btn--gold,
+.hero a.btn--gold:hover { color: var(--c-on-gold); }
+
+/* --- the study habit, as a sentence (E4) ----------------------------------- */
+.study-habit__sentence {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: var(--fvs-display);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  color: var(--c-ink-strong);
+}
+.study-kept { align-self: center; white-space: normal; text-align: start; }
+.study-kept .icon { flex: none; }
+.page--study .study-panel + .empty-state,
+.page > .study-panel + .empty-state { margin-block-start: var(--space-24); }
+
+/* The primary hover reads a role token, not brand-700 directly: in Nightfall
+   brand-700 is the dark hero fill and the canvas-coloured label disappeared
+   on every primary button. See --c-primary-hover in tokens.css. */
+@media (hover: hover) and (pointer: fine) {
+  .btn--primary:hover { background: var(--c-primary-hover); }
+}

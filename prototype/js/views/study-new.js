@@ -72,7 +72,7 @@ function stepPick() {
         <button class="source-drop study-drop" type="button" data-drop aria-describedby="drop-help">
           ${icon('doc')}
           <span class="source-drop__title">Take a photo or choose a PDF</span>
-          <span class="source-drop__sub t-body-sm">or pick one of these samples</span>
+          <span class="source-drop__sub t-body-sm">Handwritten, typed or printed. Or pick a sample below.</span>
         </button>
         <p id="drop-help" class="visually-hidden">
           The prototype does not read real files. Choosing a sample runs the same
@@ -128,7 +128,7 @@ export function render() {
           <p class="page-head__sub t-body">
             ${building
               ? 'About three seconds. Then you can start the first one.'
-              : 'The one your teacher handed out is perfect. One page is plenty.'}
+              : "Your own notes or a teacher's handout. One page is plenty."}
           </p>
         </div>
       </header>

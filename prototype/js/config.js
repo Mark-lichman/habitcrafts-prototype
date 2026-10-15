@@ -311,7 +311,7 @@ const ROUTE_FLAGS = {
   '/study/sheets': 'studySheet',
   '/study/deck/:id': 'studySheet',
   '/study/play/:deck/:item': 'microLessons',
-  '/study/commit/:deck': 'studyReminders',
+  '/study/when': 'studyReminders',
   '/study/groups': 'studyGroups',
   '/study/group/:id': 'studyGroups',
 };

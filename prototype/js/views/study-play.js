@@ -200,11 +200,11 @@ function doneCard(deck, s) {
     actions = html`
       <p class="pcard__body">That is everything for tonight. One last thing: when will you do the next one?</p>
       <div class="pcard__actions">
-        <a class="btn btn--primary" href="#/study/commit/${deck.id}">Pick a time for tomorrow</a>
+        <a class="btn btn--primary" href="#/study/when">Pick a time for tomorrow</a>
       </div>`;
   } else {
     actions = html`
-      <p class="pcard__body">That is everything for tonight. Close the app. See you tomorrow, ${habit.prompt ? habit.prompt.toLowerCase() : 'same time'}.</p>
+      <p class="pcard__body">That is everything for tonight. Close the app. See you tomorrow: ${habit.prompt ? habit.prompt.charAt(0).toUpperCase() + habit.prompt.slice(1) : 'same time'}.</p>
       <div class="pcard__actions">
         <a class="btn btn--primary" href="#/study">Done</a>
       </div>`;
@@ -220,6 +220,11 @@ function doneCard(deck, s) {
           <g class="illus__drift"><circle class="illus__accent illus__accent--gold" cx="60" cy="44" r="6"/></g>
         </svg>
         <h2 class="pcard__title">Done. ${sc.right} of ${sc.of} right.</h2>
+        ${habit ? html`
+          <p class="chip chip--sage study-kept">
+            ${icon('tick', 'icon--sm')}
+            <span>Study habit kept${store.streakOf(habit) > 1 ? ', ' + store.streakOf(habit) + ' nights in a row' : ''}. ${habit.celebration}</span>
+          </p>` : ''}
         ${missed ? html`<p class="pcard__body t-muted">${missed === 1 ? 'The one you missed comes' : 'The ' + missed + ' you missed come'} back in a review.</p>` : ''}
         ${actions}
       </div>

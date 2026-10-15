@@ -153,10 +153,10 @@ export const STUDY_SHEETS = [
   {
     id: 'sheet-psy-memory',
     course: 'PSYC 101',
-    title: 'Exam 2 study guide: Memory',
-    teacher: 'Prof. Lindqvist',
-    kind: 'PDF from the course page',
-    blurb: 'A one-page guide of terms to know. Mostly definitions and one model.',
+    title: 'My notes for exam 2: Memory',
+    teacher: null,         /* a sheet the student made: no teacher to credit */
+    kind: 'Photo of my own notes',
+    blurb: 'Notes written from the lectures. Mostly definitions and one model.',
     lines: [
       'Three-store model: sensory memory, short-term memory, long-term memory',
       'Short-term memory holds about 7 (plus or minus 2) items; chunking stretches it',

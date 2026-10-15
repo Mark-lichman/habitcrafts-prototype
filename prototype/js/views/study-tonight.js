@@ -12,15 +12,20 @@
    close the app. There is never a "keep going" here. The thing this product is
    competing with has no bottom; this screen always has one.
 
-   Three states:
-     · no deck yet             → bring a study sheet
+   Four states, in the order a new student meets them:
+     · no study time yet       → "When will you study?" (study-commit.js)
+     · a time, no sheet yet    → the habit, then bring a study sheet
      · tonight has work left   → the hero, the list, the plan
      · tonight is done         → the hero says close the app
+
+   The habit comes first on purpose: the lessons fill a moment the student
+   already chose, rather than the moment being an afterthought to the content.
    ========================================================================= */
 
 import * as store from '../store.js';
 import { flag } from '../config.js';
 import { html, icon, on, cls, plural } from '../ui.js';
+import * as when from './study-commit.js';
 
 export const meta = {
   title: 'Tonight',
@@ -53,18 +58,20 @@ export function kindWord(item) {
    PIECES
 -------------------------------------------------------------------------- */
 
-function noDeck() {
+function noDeck(habit) {
   return html`
     <div class="page">
       <header class="page-head">
         <div class="page-head__text">
           <h1 class="t-h1">What's your next exam?</h1>
           <p class="page-head__sub t-body">
-            Bring the study sheet you were given. You get lessons short enough to
-            finish, a plan that runs to the exam, and a time that is yours.
+            Bring your study sheet, whether a teacher handed it out or you made it
+            yourself. It becomes lessons short enough to fit your study time, and a
+            plan that runs to the exam.
           </p>
         </div>
       </header>
+      ${habitPanel(habit, null)}
       <div class="empty-state">
         <svg class="illus" viewBox="0 0 120 120" role="img" aria-label="A single study sheet">
           <ellipse class="illus__ground" cx="60" cy="104" rx="30" ry="7"/>
@@ -74,7 +81,7 @@ function noDeck() {
           <g class="illus__drift"><circle class="illus__accent illus__accent--gold" cx="84" cy="84" r="6"/></g>
         </svg>
         <p class="empty-state__title">One sheet is enough</p>
-        <p class="empty-state__body t-body">A photo of the printout or the PDF from your course page.</p>
+        <p class="empty-state__body t-body">Your own notes or a teacher's handout. A photo or a PDF works.</p>
         <a class="btn btn--primary" href="#/study/new">Bring a study sheet</a>
       </div>
     </div>`;
@@ -102,7 +109,7 @@ function hero(deck, tonight, habit) {
         </p>
         ${habit
           ? html`<p class="hero__body t-body-sm">Tomorrow: ${habit.prompt || 'your usual time'}, around ${habit.time}.</p>`
-          : html`<a class="btn btn--gold" href="#/study/commit/${deck.id}">Pick a time for tomorrow</a>`}
+          : html`<a class="btn btn--gold" href="#/study/when">Pick a time for tomorrow</a>`}
       </section>`;
   }
 
@@ -171,29 +178,40 @@ export function planStrip(deck) {
     </p>`;
 }
 
-function reminders(deck) {
-  const r = store.reminderPlan(deck);
-  if (!r) return '';
-  const note = store.studyNotification(deck);
+/* The study habit: the sentence the student chose, how many nights in a row,
+   and the reminders, which fade off that streak. Shown on both the no-sheet
+   state and the full Tonight, so the habit is always the frame. */
+function habitPanel(habit, deck) {
+  if (!habit) return '';
+  const streak = store.streakOf(habit);
+  const r = deck ? store.reminderPlan(deck) : null;
+  const note = deck ? store.studyNotification(deck) : null;
   return html`
-    <section class="card study-panel" aria-labelledby="rem-h">
-      <h2 id="rem-h" class="t-label">Reminders · ${r.label}</h2>
-      <ul class="study-when">
-        ${r.when.map((w) => html`<li class="t-body-sm">${icon('bell', 'icon--sm')} ${w}</li>`)}
-      </ul>
+    <section class="card study-panel" aria-labelledby="habit-h">
+      <h2 id="habit-h" class="t-label">Your study habit</h2>
+      <p class="study-habit__sentence">${cap(habit.prompt)}, around ${habit.time}, I do one short lesson.</p>
       <p class="t-body-sm t-muted">
-        They get quieter as this becomes yours. Three nights in a row drops to one;
-        a week drops to only if you have not started.
+        ${streak ? 'Kept ' + plural(streak, 'night') + ' in a row.' : 'Not started yet. Tonight is the first.'}
       </p>
+      ${r ? html`
+        <ul class="study-when" aria-label="Reminders: ${r.label}">
+          ${r.when.map((w) => html`<li class="t-body-sm">${icon('bell', 'icon--sm')} ${w}</li>`)}
+        </ul>
+        <p class="t-body-sm t-muted">
+          Reminders get quieter as this becomes yours: three nights in a row drops
+          to one, a week drops to only if you have not started.
+        </p>` : ''}
       <div class="study-panel__actions">
         ${note ? html`
           <button class="btn btn--ghost btn--sm" type="button" data-preview-note>
             Preview tonight's reminder
           </button>` : ''}
-        <a class="btn btn--ghost btn--sm" href="#/study/commit/${deck.id}">Change the time</a>
+        <a class="btn btn--ghost btn--sm" href="#/study/when">Change the time</a>
       </div>
     </section>`;
 }
+
+function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Tonight'; }
 
 function groupPanel(deck) {
   const g = store.studyGroupForDeck(deck);
@@ -236,11 +254,12 @@ function notification(deck) {
 
 export function render() {
   if (!flag('studySheet')) return String(unavailable());
+  const habit = store.studyHabit();
+  if (!habit && flag('studyReminders')) return when.render({}, true);
   const deck = store.activeDeck();
-  if (!deck) return String(noDeck());
+  if (!deck) return String(noDeck(habit));
 
   const tonight = store.studyTonight(deck);
-  const habit = store.deckHabit(deck);
   const days = store.daysToExam(deck);
   const m = store.deckMastery(deck);
 
@@ -267,7 +286,7 @@ export function render() {
             <p class="t-body-sm t-muted">${m.learned} of ${m.of} lessons learned. Reviews are spaced out so they stick.</p>
             <a class="text-link" href="#/study/deck/${deck.id}">See every lesson ${icon('arrow', 'icon--sm')}</a>
           </section>
-          ${reminders(deck)}
+          ${habitPanel(habit, deck)}
           ${groupPanel(deck)}
         </aside>
       </div>
@@ -295,6 +314,10 @@ function unavailable() {
 let noteTimer = null;
 
 export function mount(root) {
+  /* Before a study time exists this screen IS the "when will you study?"
+     screen, so it borrows that view's handlers. Saving navigates away, so the
+     two sets of handlers never share a root. */
+  if (!store.studyHabit() && flag('studyReminders')) return when.mount(root);
   /* Bound once per root (see create.js): mount() runs again on every refresh. */
   if (!root.__hcStudyTonightBound) {
     root.__hcStudyTonightBound = true;
