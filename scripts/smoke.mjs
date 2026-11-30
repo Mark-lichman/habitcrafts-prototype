@@ -235,7 +235,10 @@ ok(store.skillStatus(advice) === 'growing', 'Ask for advice is growing: none of 
 ok(store.skillStatus(store.skillById('sk-family')) === 'locked', 'Family and grandkids is locked behind Ask for advice');
 ok(store.completeSkill('sk-food', {}) === null, 'a growing skill cannot be marked done');
 const wordsHave = store.coreSkills().find((c) => c.id === 'W').have;
-ok(wordsHave === 602, `Words counts only Mastered sheet words (${wordsHave})`);
+ok(wordsHave === 601, `Words counts only Mastered sheet words (${wordsHave})`);
+const leaf = store.skillItems(store.skillById('sk-garden')).find((i) => i.jp === 'は');
+ok(leaf && leaf.isNew, 'は "leaf" is new: the sheet は means "tooth", and a match needs the meaning too');
+ok(store.jpLessonOf({ jp: 'は', en: 'tooth' }).n === 16, 'は "tooth" is found on lesson 16');
 
 group('— the daily Japanese lesson: sheets first, new items taught first —');
 ok(q.skills.every((sk) => (sk.items || []).every((i) => !/[一-鿿]/.test(i.jp))),

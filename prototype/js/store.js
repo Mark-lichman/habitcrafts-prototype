@@ -1593,21 +1593,45 @@ export function skillCheck(skill) {
    what counts as already met. Learning pathway rule: an item that is not on
    a sheet is completely new, whatever a goal fixture says about it. It starts
    in Learning with no ticks, and its first lesson opens with a teach card. */
-let sheetSet = null;
-let sheetSetFor = null;
+/* A match needs the same hiragana AND a shared meaning word. Hiragana alone
+   is not enough: は is "tooth" on a sheet and "leaf" in a goal. */
+let sheetMap = null;
+let sheetMapFor = null;
 function normKana(k) { return String(k || '').replace(/\[.*?\]/g, '').replace(/[〜~]/g, '').trim(); }
+const STOP = new Set(['a', 'an', 'the', 'to', 'of', 'be', 'is', 'and', 'or', 'it', 'one', 'someone', 'something', 'sb', 'sth']);
+function meaningWords(en) {
+  return String(en || '').toLowerCase().replace(/\(.*?\)/g, ' ').split(/[^a-z]+/).filter((w) => w.length > 1 && !STOP.has(w));
+}
+function sameMeaning(a, b) {
+  const wa = meaningWords(a);
+  const wb = new Set(meaningWords(b));
+  return wa.some((w) => wb.has(w) || wb.has(w.replace(/s$/, '')) || wb.has(w + 's'));
+}
 function sheetWords() {
   const c = jpCourse();
-  if (sheetSetFor !== c) {
-    sheetSetFor = c;
-    sheetSet = c ? new Set(c.lessons.flatMap((l) => l.items.map(([k]) => normKana(k)))) : null;
+  if (sheetMapFor !== c) {
+    sheetMapFor = c;
+    sheetMap = null;
+    if (c) {
+      sheetMap = new Map();
+      c.lessons.forEach((l) => l.items.forEach(([k, en]) => {
+        const key = normKana(k);
+        if (!sheetMap.has(key)) sheetMap.set(key, []);
+        sheetMap.get(key).push({ lesson: l, en });
+      }));
+    }
   }
-  return sheetSet;
+  return sheetMap;
+}
+/** The sheet entry for an item, or null. Same hiragana and a shared meaning. */
+function sheetEntry(item) {
+  const map = sheetWords();
+  if (!map) return null;
+  return (map.get(normKana(item.jp)) || []).find((e) => sameMeaning(item.en, e.en)) || null;
 }
 /** True if the item is on one of the learner's lesson sheets. No sheets = every item counts as met. */
 export function onSheet(item) {
-  const set = sheetWords();
-  return !set || set.has(normKana(item.jp));
+  return !sheetWords() || !!sheetEntry(item);
 }
 
 /** A skill's items with the daily lesson's changes laid over the fixture. */
@@ -1894,6 +1918,10 @@ export function finishGoalLesson(results, quest = Q()[0]) {
     const item = skillItems(skill).find((i) => i.jp === r.jp);
     if (!item) return;
     const key = r.skillId + '|' + r.jp;
+    if (r.help) {
+      /* A hint or a look at the sheet: no credit, not a miss. The item stays in review. */
+      return;
+    }
     if (r.teach) {
       state.itemPractice[key] = Object.assign({ state: item.state, ticks: item.ticks, checks: item.checks || 0 }, state.itemPractice[key], { taught: true });
       return;
@@ -1949,17 +1977,23 @@ export function jpLesson(n) {
 }
 
 /** Every goal skill that uses this word, with the word's state there. */
-export function jpGoalUses(kana) {
+export function jpGoalUses(kana, en) {
   const out = [];
   Q().forEach((q) => questSkills(q).forEach((s) => {
-    const i = skillItems(s).find((x) => x.jp === kana);
+    const i = skillItems(s).find((x) => normKana(x.jp) === normKana(kana) && sameMeaning(x.en, en));
     if (i) out.push({ skill: s, state: i.state });
   }));
   return out;
 }
 
+/** The lesson sheet that holds this item, or null when it is not on a sheet. */
+export function jpLessonOf(item) {
+  const e = sheetEntry(item);
+  return e ? e.lesson : null;
+}
+
 /** For one lesson: its word count and how many of them a goal uses. */
 export function jpLessonSummary(lesson) {
-  const used = lesson.items.filter(([kana]) => jpGoalUses(kana).length).length;
+  const used = lesson.items.filter(([kana, en]) => jpGoalUses(kana, en).length).length;
   return { words: lesson.items.length, used };
 }

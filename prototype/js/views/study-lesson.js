@@ -40,7 +40,7 @@ let session = null;
 function ensure() {
   if (session) return session;
   const l = store.goalLesson();
-  session = { cards: l.cards, at: 0, answers: l.cards.map(() => null), finished: !!store.goalLessonToday() };
+  session = { cards: l.cards, at: 0, answers: l.cards.map(() => null), help: l.cards.map(() => null), peek: null, finished: !!store.goalLessonToday() };
   return session;
 }
 
@@ -62,6 +62,57 @@ function nextBtn(s, i) {
   </div>`;
 }
 
+/* HELP. Two ways to get unstuck, both one tap from the card:
+     Hint             the first hiragana, then "…" (the partial hint)
+     Look at it       the lesson sheet the item is on, or the small goal's
+                      list when it is not on a sheet, with the item marked
+   Either one means the answer earns no credit today. It is not a miss. */
+function hintText(c) {
+  const chars = Array.from(c.jp.replace(/^[〜~]/, ''));
+  return (c.jp.startsWith('〜') ? '〜' : '') + chars[0] + ' …';
+}
+
+function helpRow(s, c, i, answered) {
+  if (answered || c.teach || i !== s.at) return '';
+  const h = s.help[i] || {};
+  const lesson = store.jpLessonOf(c);
+  return html`
+    <div class="gl-help">
+      ${h.hint ? html`<p class="gl-help__hint" lang="ja">${hintText(c)}</p>` : html`
+        <button class="btn btn--ghost btn--sm" type="button" data-hint>Hint</button>`}
+      <button class="btn btn--ghost btn--sm" type="button" data-peek>${lesson ? 'Look at lesson ' + lesson.n : 'Look at the word list'}</button>
+    </div>
+    ${h.hint || h.peek ? html`<p class="t-body-sm t-muted">With help, this one earns no tick today. It is not a miss.</p>` : ''}`;
+}
+
+/* The sheet panel. It sits over the card, so closing it lands back on the card. */
+function peekPanel(s) {
+  if (s.peek == null) return '';
+  const c = s.cards[s.peek];
+  const lesson = store.jpLessonOf(c);
+  const skill = store.skillById(c.skillId);
+  const norm = (k) => k.replace(/\[.*?\]/g, '').replace(/[〜~]/g, '').trim();
+  const rows = lesson ? lesson.items.map(([jp, en]) => ({ jp, en }))
+    : store.skillItems(skill).map((x) => ({ jp: x.jp, en: x.en }));
+  return html`
+    <div class="gl-peek" role="dialog" aria-modal="true" aria-labelledby="peek-h">
+      <div class="gl-peek__inner">
+        <header class="gl-peek__head">
+          <div>
+            <p class="t-label t-muted">${lesson ? store.jpCourse().course : 'Not on your sheets'}</p>
+            <h2 id="peek-h" class="t-h2">${lesson ? 'Lesson ' + lesson.n : skill.title}</h2>
+          </div>
+          <button class="btn btn--primary btn--sm" type="button" data-unpeek>Back to the card</button>
+        </header>
+        <ul class="qt-rows gl-peek__rows">
+          ${rows.map((r) => html`
+            <li class="${cls('qt-row', norm(r.jp) === norm(c.jp) && 'is-target')}" ${norm(r.jp) === norm(c.jp) ? 'data-target' : ''}>
+              <span class="qt-row__jp" lang="ja">${r.jp}</span><span class="qt-row__en">${r.en}</span></li>`)}
+        </ul>
+      </div>
+    </div>`;
+}
+
 function card(s, c, i) {
   const a = s.answers[i] || {};
   const f = FORMAT[c.format];
@@ -80,6 +131,7 @@ function card(s, c, i) {
       <h2 class="pcard__title">${f.ask(c)}</h2>
       ${c.format === 'h' ? html`
         <div class="pcard__actions"><button class="btn btn--secondary" type="button" data-say="${c.jp}">${icon('play', 'icon--sm')} Play</button></div>` : ''}
+      ${helpRow(s, c, i, answered)}
       <div class="pcard__options" role="group" aria-label="Choose one">
         ${c.options.map((o, k) => html`
           <button class="${cls('opt', answered && k === c.correct && 'is-right', answered && k === a.picked && k !== c.correct && 'is-wrong')}"
@@ -102,7 +154,7 @@ function card(s, c, i) {
         </div>
         ${a.grade ? html`
           <p class="${cls('pcard__verdict', a.grade === 'got' ? 'is-right' : 'is-wrong')}">
-            ${a.grade === 'got' ? 'Got it.' : 'Not yet. It comes back another day.'}
+            ${a.grade === 'got' ? (s.help[i] ? 'Got it, with help. No tick today.' : 'Got it.') : 'Not yet. It comes back another day.'}
           </p>
           ${nextBtn(s, i)}` : html`
           <div class="pcard__grade" role="group" aria-label="Did you get it without help?">
@@ -110,6 +162,7 @@ function card(s, c, i) {
             <button class="btn btn--primary" type="button" data-grade="got">Got it</button>
           </div>`}` : html`
         <p class="pcard__body t-muted">${c.format === 'w' ? 'On paper or on your keyboard. Then check.' : 'Out loud, before you look. Then check.'}</p>
+        ${helpRow(s, c, i, false)}
         <div class="pcard__actions">
           <button class="btn btn--primary" type="button" data-show>Show answer</button>
         </div>`}`;
@@ -172,6 +225,7 @@ export function render() {
         ${s.finished ? '' : s.cards.map((c, i) => card(s, c, i))}
         ${doneCard(s)}
       </ol>
+      ${s.finished ? '' : peekPanel(s)}
     </div>`);
 }
 
@@ -189,14 +243,14 @@ export function mount(root) {
     on(root, 'click', '[data-say]', (e, el) => speak(el.getAttribute('data-say')));
     on(root, 'click', '[data-opt]', (e, el) => {
       const i = idx(el);
-      if (!session || session.answers[i]) return;
-      session.answers[i] = { picked: Number(el.getAttribute('data-opt')) };
+      if (!session || (session.answers[i] && session.answers[i].picked != null)) return;
+      session.answers[i] = Object.assign({}, session.answers[i], { picked: Number(el.getAttribute('data-opt')) });
       router.refresh();
     });
     on(root, 'click', '[data-show]', (e, el) => {
       if (!session) return;
       const i = idx(el);
-      session.answers[i] = { shown: true };
+      session.answers[i] = Object.assign({}, session.answers[i], { shown: true });
       speak(session.cards[i].jp);
       router.refresh();
     });
@@ -206,12 +260,32 @@ export function mount(root) {
       session.answers[i] = Object.assign({}, session.answers[i], { grade: el.getAttribute('data-grade') });
       router.refresh();
     });
+    on(root, 'click', '[data-hint]', () => {
+      if (!session) return;
+      session.help[session.at] = Object.assign({}, session.help[session.at], { hint: true });
+      router.refresh();
+    });
+    on(root, 'click', '[data-peek]', () => {
+      if (!session) return;
+      session.help[session.at] = Object.assign({}, session.help[session.at], { peek: true });
+      session.peek = session.at;
+      router.refresh();
+      requestAnimationFrame(() => {
+        const t = root.querySelector('.gl-peek [data-target]');
+        if (t) t.scrollIntoView({ block: 'center' });
+      });
+    });
+    on(root, 'click', '[data-unpeek]', () => {
+      if (!session) return;
+      session.peek = null;
+      router.refresh();
+    });
     on(root, 'click', '[data-next]', () => {
       if (!session) return;
       if (session.at < session.cards.length - 1) { session.at += 1; router.refresh(); return; }
       session.finished = true;
       store.finishGoalLesson(session.cards.map((c, i) => ({
-        skillId: c.skillId, jp: c.jp, format: c.format, check: c.check, teach: !!c.teach, right: right(c, session.answers[i]),
+        skillId: c.skillId, jp: c.jp, format: c.format, check: c.check, teach: !!c.teach, help: !!session.help[i], right: session.help[i] ? false : right(c, session.answers[i]),
       })));
     });
   }

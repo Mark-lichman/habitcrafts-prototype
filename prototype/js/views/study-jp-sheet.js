@@ -42,7 +42,7 @@ export function render(params) {
       <section class="card study-panel" aria-label="Words">
         <ul class="qt-rows">
           ${l.items.map(([kana, en]) => {
-            const uses = store.jpGoalUses(kana);
+            const uses = store.jpGoalUses(kana, en);
             return html`
               <li class="qt-row"><span class="qt-row__jp" lang="ja">${kana}</span>
                 <span class="qt-row__en">${en}</span>
