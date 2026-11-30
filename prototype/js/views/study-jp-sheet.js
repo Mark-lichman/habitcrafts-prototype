@@ -8,7 +8,7 @@
    ========================================================================= */
 
 import * as store from '../store.js';
-import { html, icon } from '../ui.js';
+import { html, icon, cls, on } from '../ui.js';
 
 export const meta = {
   title: 'Lesson sheet',
@@ -38,13 +38,14 @@ export function render(params) {
           <h1 class="t-h1">Lesson ${l.n}</h1>
           <p class="page-head__sub t-body">${l.items.length} words${sum.used ? ', ' + sum.used + ' of them in your goals' : ''}.</p>
         </div>
+        <button class="${cls('chip', 'gl-studied', store.isStudied('words', l.n) && 'is-on')}" type="button" data-studied="words" data-n="${l.n}" aria-pressed="${store.isStudied('words', l.n) ? 'true' : 'false'}">${store.isStudied('words', l.n) ? 'Studied' : 'Not studied yet'}</button>
       </header>
       <section class="card study-panel" aria-label="Words">
         <ul class="qt-rows">
-          ${l.items.map(([kana, en]) => {
+          ${l.items.map(([kana, en, img]) => {
             const uses = store.jpGoalUses(kana, en);
             return html`
-              <li class="qt-row"><span class="qt-row__jp" lang="ja">${kana}</span>
+              <li class="qt-row">${img ? html`<img class="gl-thumb" src="${img}" alt="" loading="lazy">` : ''}<span class="qt-row__jp" lang="ja">${kana}</span>
                 <span class="qt-row__en">${en}</span>
                 <span class="qt-row__tk">${uses.map((u) => html`<a class="qt-tag" href="#/study/skill/${u.skill.id}">${u.skill.title} · ${STATE[u.state] || u.state}</a>`)}</span></li>`;
           })}
@@ -57,4 +58,10 @@ export function render(params) {
     </div>`);
 }
 
-export function mount() { return function destroy() {}; }
+export function mount(root) {
+  if (!root.__hcJpSheetBound) {
+    root.__hcJpSheetBound = true;
+    on(root, 'click', '[data-studied]', (e, el) => store.toggleStudied(el.getAttribute('data-studied'), el.getAttribute('data-n')));
+  }
+  return function destroy() {};
+}

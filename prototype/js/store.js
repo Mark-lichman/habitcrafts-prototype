@@ -1614,24 +1614,50 @@ function sheetWords() {
     sheetMap = null;
     if (c) {
       sheetMap = new Map();
-      c.lessons.forEach((l) => l.items.forEach(([k, en]) => {
+      c.lessons.forEach((l) => l.items.forEach(([k, en, img]) => {
         const key = normKana(k);
         if (!sheetMap.has(key)) sheetMap.set(key, []);
-        sheetMap.get(key).push({ lesson: l, en });
+        sheetMap.get(key).push({ kind: 'words', lesson: l, en, image: img || null });
       }));
     }
   }
   return sheetMap;
 }
-/** The sheet entry for an item, or null. Same hiragana and a shared meaning. */
-function sheetEntry(item) {
+function flat(t) { return String(t || '').replace(/[\s　]/g, ''); }
+/** The grammar point that teaches a pattern, from any grammar lesson, or null. */
+function grammarEntry(item) {
+  const k = flat(normKana(item.jp));
+  if (k.length < 3) return null;
+  for (const g of jpGrammar()) {
+    const point = g.points.find((pt) => flat(pt.pattern).includes(k));
+    if (point) return { kind: 'grammar', lesson: g, point };
+  }
+  return null;
+}
+/** Where an item lives in the learner's material, studied or not: a word
+    list (with its picture) or a grammar point. Null when it is in neither. */
+export function sheetInfo(item) {
+  if (item.kind === 'pattern') return grammarEntry(item);
   const map = sheetWords();
   if (!map) return null;
   return (map.get(normKana(item.jp)) || []).find((e) => sameMeaning(item.en, e.en)) || null;
 }
-/** True if the item is on one of the learner's lesson sheets. No sheets = every item counts as met. */
+const sheetEntry = sheetInfo;
+
+/* STUDIED LESSONS. Only lessons the learner marks as studied count as met.
+   The account file sets the default; the learner changes it on Sheets. */
+function studied() {
+  return state.studied || accountData().studied || null;
+}
+export function isStudied(kind, n) {
+  const st = studied();
+  return !st || (st[kind] || []).includes(Number(n));
+}
+/** True if the item is on a lesson the learner studied. No course data = every item counts as met. */
 export function onSheet(item) {
-  return !sheetWords() || !!sheetEntry(item);
+  if (!jpCourse()) return true;
+  const e = sheetEntry(item);
+  return !!e && isStudied(e.kind, e.lesson.n);
 }
 
 /** A skill's items with the daily lesson's changes laid over the fixture. */
@@ -1971,6 +1997,19 @@ export function accountData() {
 }
 
 export function jpCourse() { return accountData().jpCourse || null; }
+export function jpGrammar() { return accountData().jpGrammar || []; }
+export function grammarLesson(n) { return jpGrammar().find((g) => g.n === Number(n)) || null; }
+
+/** Mark a lesson as studied or not. kind: 'words' or 'grammar'. */
+export function toggleStudied(kind, n) {
+  const base = studied() || { words: [], grammar: [] };
+  const next = { words: (base.words || []).slice(), grammar: (base.grammar || []).slice() };
+  const list = next[kind];
+  const i = list.indexOf(Number(n));
+  if (i >= 0) list.splice(i, 1); else list.push(Number(n));
+  state.studied = next;
+  commit({ type: 'studied', kind, n });
+}
 export function jpLesson(n) {
   const c = jpCourse();
   return (c && c.lessons.find((l) => l.n === Number(n))) || null;
@@ -1989,7 +2028,7 @@ export function jpGoalUses(kana, en) {
 /** The lesson sheet that holds this item, or null when it is not on a sheet. */
 export function jpLessonOf(item) {
   const e = sheetEntry(item);
-  return e ? e.lesson : null;
+  return e && e.kind === 'words' ? e.lesson : null;
 }
 
 /** For one lesson: its word count and how many of them a goal uses. */

@@ -121,6 +121,9 @@ export function seedState() {
                      goal, so Tonight can show what the lesson moved. */
     itemPractice: {},
     goalLessons: [],
+    /* studied  { words: [n], grammar: [n] } once the learner changes it on
+                Sheets. null = the account file's default. */
+    studied: null,
   };
 }
 

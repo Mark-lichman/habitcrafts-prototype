@@ -224,7 +224,7 @@ group('— goals: derived counts and the "not on a sheet is new" rule —');
 const q = store.quests()[0];
 const food = store.skillById('sk-food');
 const fp = store.skillProgress(food);
-ok(fp.words === 15 && fp.wordsPast === 5, `Food talk: 5 of 15 new words past Learning (${fp.wordsPast} of ${fp.words})`);
+ok(fp.words === 15 && fp.wordsPast === 6, `Food talk: 6 of 15 new words past Learning (${fp.wordsPast} of ${fp.words})`);
 const foodItems = store.skillItems(food);
 ok(foodItems.filter((i) => !i.isNew).every((i) => store.onSheet(i)) && foodItems.some((i) => i.isNew),
    'Food talk mixes sheet words and new words');
@@ -235,7 +235,21 @@ ok(store.skillStatus(advice) === 'growing', 'Ask for advice is growing: none of 
 ok(store.skillStatus(store.skillById('sk-family')) === 'locked', 'Family and grandkids is locked behind Ask for advice');
 ok(store.completeSkill('sk-food', {}) === null, 'a growing skill cannot be marked done');
 const wordsHave = store.coreSkills().find((c) => c.id === 'W').have;
-ok(wordsHave === 601, `Words counts only Mastered sheet words (${wordsHave})`);
+ok(wordsHave === 602, `Words counts only Mastered sheet words (${wordsHave})`);
+const advise = store.skillItems(store.skillById('sk-advice')).find((i) => i.jp === '〜たらいいですか');
+ok(advise && !advise.isNew && store.sheetInfo(advise).kind === 'grammar' && store.sheetInfo(advise).lesson.n === 26,
+   '〜たらいいですか is met: grammar lesson 26 is studied');
+const garden0 = store.skillProgress(store.skillById('sk-garden')).learning;
+store.toggleStudied('words', 16);
+ok(!store.isStudied('words', 16), 'a lesson can be marked not studied');
+store.toggleStudied('words', 16);
+ok(store.isStudied('words', 16) && store.skillProgress(store.skillById('sk-garden')).learning === garden0, 'marking it studied again restores it');
+const sushi = store.sheetInfo({ jp: 'すし', en: 'sushi', kind: 'word' });
+ok(!sushi || !!sushi.image, 'a word found on a word list carries its picture');
+const { toHiragana, answerForm } = await import(JS + 'romaji.js');
+ok(toHiragana('konnichiha') === 'こんにちは' && toHiragana('gakkou') === 'がっこう' && answerForm('shinbun') === 'しんぶん',
+   'typed romaji turns into hiragana');
+ok(answerForm('〜たらいいですか') === answerForm('taraiidesuka'), 'a typed answer ignores 〜 and matches the hiragana');
 const leaf = store.skillItems(store.skillById('sk-garden')).find((i) => i.jp === 'は');
 ok(leaf && leaf.isNew, 'は "leaf" is new: the sheet は means "tooth", and a match needs the meaning too');
 ok(store.jpLessonOf({ jp: 'は', en: 'tooth' }).n === 16, 'は "tooth" is found on lesson 16');

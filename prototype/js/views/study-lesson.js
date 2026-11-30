@@ -19,6 +19,14 @@ import * as store from '../store.js';
 import * as router from '../router.js';
 import { html, icon, on, cls, plural } from '../ui.js';
 import { movesPanel } from './study-quest.js';
+import { pointBody } from './study-grammar.js';
+import { toHiragana, answerForm } from '../romaji.js';
+
+/* The item's picture from the account's word lists, or ''. */
+function pic(c) {
+  const info = store.sheetInfo(c);
+  return info && info.image ? html`<img class="gl-card-pic" src="${info.image}" alt="">` : '';
+}
 
 export const meta = {
   title: 'Tonight\'s lesson',
@@ -119,11 +127,17 @@ function card(s, c, i) {
   let body;
   if (c.teach) {
     /* A completely new item: teach it before asking anything. No credit. */
+    const info = store.sheetInfo(c);
+    const point = info && info.kind === 'grammar' ? info.point : null;
     body = html`
+      ${pic(c)}
       <h2 class="pcard__title gl-jp gl-teach__jp" lang="ja">${c.jp}</h2>
       <p class="pcard__body">${c.kind === 'pattern' ? 'Pattern' : 'Word'}: ${c.en}</p>
       <div class="pcard__actions"><button class="btn btn--secondary" type="button" data-say="${c.jp}">${icon('play', 'icon--sm')} Hear it</button></div>
-      <p class="pcard__body t-muted">This one is not on your lesson sheets, so it is new. Listen, say it once, then try it on the next card.</p>
+      ${point ? html`<div class="gl-teach__point">${pointBody(point)}</div>` : ''}
+      <p class="pcard__body t-muted">${info
+        ? 'This one is in a lesson you have not marked as studied, so it is new.'
+        : 'This one is not on your lesson sheets, so it is new.'} Listen, say it once, then try it on the next card.</p>
       ${nextBtn(s, i)}`;
   } else if (c.options) {
     const answered = a.picked != null;
@@ -143,8 +157,22 @@ function card(s, c, i) {
           ${a.picked === c.correct ? 'Right.' : 'Not quite.'} <span lang="ja">${c.jp}</span> = ${c.en}.
         </p>
         ${nextBtn(s, i)}` : ''}`;
+  } else if (c.format === 'w' && !a.shown) {
+    body = html`
+      ${pic(c)}
+      <h2 class="pcard__title">${f.ask(c)}</h2>
+      <form class="gl-type" data-typeform>
+        <label class="field"><span class="field__label">Type it. Romaji turns into hiragana.</span>
+          <input class="input" name="answer" autocomplete="off" autocapitalize="off" spellcheck="false" lang="ja" data-typed value="${a.typed || ''}"></label>
+        <button class="btn btn--primary" type="submit">Check</button>
+      </form>
+      <p class="gl-type__kana" lang="ja" data-kana>${a.typed ? toHiragana(a.typed) : ''}</p>
+      ${a.retry ? html`<p class="pcard__verdict is-wrong" role="status">Not quite. One more try.</p>` : ''}
+      ${helpRow(s, c, i, false)}
+      <div class="pcard__actions"><button class="btn btn--ghost btn--sm" type="button" data-show>Show answer</button></div>`;
   } else {
     body = html`
+      ${c.format === 's' && !a.shown ? pic(c) : ''}
       <h2 class="pcard__title">${f.ask(c)}</h2>
       ${a.shown ? html`
         <div class="pcard__answer" role="status">
@@ -154,7 +182,7 @@ function card(s, c, i) {
         </div>
         ${a.grade ? html`
           <p class="${cls('pcard__verdict', a.grade === 'got' ? 'is-right' : 'is-wrong')}">
-            ${a.grade === 'got' ? (s.help[i] ? 'Got it, with help. No tick today.' : 'Got it.') : 'Not yet. It comes back another day.'}
+            ${a.grade === 'got' ? (s.help[i] ? 'Got it, with help. No tick today.' : a.typedRight ? 'Right.' : 'Got it.') : a.typedWrong ? 'Not this time. It comes back another day.' : 'Not yet. It comes back another day.'}
           </p>
           ${nextBtn(s, i)}` : html`
           <div class="pcard__grade" role="group" aria-label="Did you get it without help?">
@@ -250,7 +278,8 @@ export function mount(root) {
     on(root, 'click', '[data-show]', (e, el) => {
       if (!session) return;
       const i = idx(el);
-      session.answers[i] = Object.assign({}, session.answers[i], { shown: true });
+      session.answers[i] = Object.assign({}, session.answers[i], { shown: true },
+        session.cards[i].format === 'w' ? { grade: 'not', revealed: true } : {});
       speak(session.cards[i].jp);
       router.refresh();
     });
@@ -259,6 +288,32 @@ export function mount(root) {
       const i = idx(el);
       session.answers[i] = Object.assign({}, session.answers[i], { grade: el.getAttribute('data-grade') });
       router.refresh();
+    });
+    on(root, 'input', '[data-typed]', (e, el) => {
+      if (!session) return;
+      const i = idx(el);
+      session.answers[i] = Object.assign({}, session.answers[i], { typed: el.value });
+      const k = el.closest('[data-card]').querySelector('[data-kana]');
+      if (k) k.textContent = toHiragana(el.value);
+    });
+    on(root, 'submit', '[data-typeform]', (e, el) => {
+      e.preventDefault();
+      if (!session) return;
+      const i = idx(el);
+      const c = session.cards[i];
+      const typed = el.querySelector('input').value;
+      const a = Object.assign({}, session.answers[i], { typed });
+      if (!answerForm(typed)) return;
+      if (answerForm(typed) === answerForm(c.jp)) {
+        Object.assign(a, { shown: true, grade: 'got', typedRight: true, retry: false });
+      } else if (!a.retry) {
+        Object.assign(a, { retry: true });
+      } else {
+        Object.assign(a, { shown: true, grade: 'not', typedWrong: true, retry: false });
+      }
+      session.answers[i] = a;
+      router.refresh();
+      requestAnimationFrame(() => { const inp = root.querySelector('[data-card="' + i + '"] [data-typed]'); if (inp) inp.focus(); });
     });
     on(root, 'click', '[data-hint]', () => {
       if (!session) return;

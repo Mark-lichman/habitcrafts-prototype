@@ -9,7 +9,7 @@
 
 import * as store from '../store.js';
 import { flag } from '../config.js';
-import { html, icon, plural } from '../ui.js';
+import { html, icon, plural, cls, on } from '../ui.js';
 
 export const meta = {
   title: 'Sheets',
@@ -17,26 +17,58 @@ export const meta = {
   level: 0,
 };
 
-/* The account's own course: one sheet per lesson, from local/accounts.js. */
+/* The account's own course, from local/accounts.js: word lists and grammar
+   lessons. "Studied" decides what counts as already met in the daily lesson:
+   anything outside a studied lesson is new and gets a teach card first. */
+function studiedBtn(kind, n) {
+  const on = store.isStudied(kind, n);
+  return html`<button class="${cls('chip', 'gl-studied', on && 'is-on')}" type="button" data-studied="${kind}" data-n="${n}" aria-pressed="${on ? 'true' : 'false'}">${on ? icon('tick', 'icon--sm') : ''} ${on ? 'Studied' : 'Not yet'}</button>`;
+}
+
 function jpSection() {
   const c = store.jpCourse();
   if (!c || !c.lessons.length) return '';
   const total = c.lessons.reduce((n, l) => n + l.items.length, 0);
+  const grammar = store.jpGrammar();
+  const studiedWords = c.lessons.filter((l) => store.isStudied('words', l.n)).length;
+  const studiedGrammar = grammar.filter((g) => store.isStudied('grammar', g.n)).length;
   return html`
     <section class="gl-course" aria-labelledby="jp-course-h">
       <h2 id="jp-course-h" class="t-h2">Japanese · ${c.course}</h2>
-      <p class="t-body-sm t-muted">${c.lessons.length} lesson sheets, ${total} words, in hiragana. Lessons ${c.missing.join(', ')} are not here yet.</p>
+      <p class="t-body-sm t-muted">Mark the lessons you studied. Their words count as already met. Anything else in your goals is new, and the lesson teaches it first.</p>
+
+      <h3 class="t-label gl-course__sub">Word lists · ${studiedWords} of ${c.lessons.length} studied · ${total} words</h3>
       <ul class="gl-course__grid">
         ${c.lessons.map((l) => {
           const sum = store.jpLessonSummary(l);
+          const pic = l.items.find((i) => i[2]);
           return html`
-            <li><a class="card card--interactive gl-course__cell" href="#/study/jp/${l.n}">
-              <span class="t-label t-muted">Lesson ${l.n}</span>
-              <span class="t-body" lang="ja">${l.items.slice(0, 3).map((i) => i[0]).join('、')}</span>
-              <span class="t-body-sm t-muted">${plural(sum.words, 'word')}${sum.used ? ' · ' + sum.used + ' in your goals' : ''}</span>
-            </a></li>`;
+            <li class="gl-course__item">
+              <a class="card card--interactive gl-course__cell" href="#/study/jp/${l.n}">
+                ${pic ? html`<img class="gl-course__pic" src="${pic[2]}" alt="" loading="lazy">` : ''}
+                <span class="t-label t-muted">Lesson ${l.n}</span>
+                <span class="t-body" lang="ja">${l.items.slice(0, 3).map((i) => i[0]).join('、')}</span>
+                <span class="t-body-sm t-muted">${plural(sum.words, 'word')}${sum.used ? ' · ' + sum.used + ' in your goals' : ''}</span>
+              </a>
+              ${studiedBtn('words', l.n)}
+            </li>`;
         })}
       </ul>
+      <p class="t-body-sm t-muted">Lessons ${c.missing.join(', ')} are not here yet.</p>
+
+      ${grammar.length ? html`
+        <h3 class="t-label gl-course__sub">Grammar · ${studiedGrammar} of ${grammar.length} studied</h3>
+        <ul class="gl-course__grid">
+          ${grammar.map((g) => html`
+            <li class="gl-course__item">
+              <a class="card card--interactive gl-course__cell" href="#/study/grammar/${g.n}">
+                <span class="t-label t-muted">Lesson ${g.n}</span>
+                <span class="t-body">${g.title}</span>
+                <span class="t-body-sm t-muted">${plural(g.points.length, 'point')}</span>
+              </a>
+              ${studiedBtn('grammar', g.n)}
+            </li>`)}
+        </ul>` : ''}
     </section>`;
 }
 
@@ -83,4 +115,13 @@ export function render() {
 
       ${jpSection()}
     </div>`);
+}
+
+/* "Studied" toggles: one tap each, then the page re-renders on commit. */
+export function mount(root) {
+  if (!root.__hcSheetsBound) {
+    root.__hcSheetsBound = true;
+    on(root, 'click', '[data-studied]', (e, el) => store.toggleStudied(el.getAttribute('data-studied'), el.getAttribute('data-n')));
+  }
+  return function destroy() {};
 }

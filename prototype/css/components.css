@@ -6561,3 +6561,21 @@ a.qt-tag { text-decoration: none; }
 .gl-peek__inner { max-inline-size: 640px; margin: 0 auto; padding: var(--space-24) var(--space-16); display: flex; flex-direction: column; gap: var(--space-16); }
 .gl-peek__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-12); position: sticky; top: 0; background: var(--c-canvas); padding-block: var(--space-8); }
 .qt-row.is-target { background: var(--c-amber-surface); outline: 1.5px solid var(--c-amber-700); border-radius: var(--radius-sm); }
+
+.gl-course__sub { margin-block-start: var(--space-16); }
+.gl-course__item { display: flex; flex-direction: column; gap: var(--space-4); }
+.gl-course__item .gl-course__cell { flex: 1; }
+.gl-course__pic { inline-size: 48px; block-size: 48px; object-fit: contain; border-radius: var(--radius-sm); background: var(--c-surface-raised); }
+.gl-studied { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-4); }
+.gl-studied.is-on { background: var(--c-sage-100); color: var(--c-sage-700); }
+.gl-thumb { inline-size: 40px; block-size: 40px; object-fit: contain; flex: none; border-radius: var(--radius-sm); }
+.gl-point { display: flex; flex-direction: column; gap: var(--space-8); margin-block-end: var(--space-12); }
+.gl-form { margin: 0; padding: var(--space-8) var(--space-12); border-radius: var(--radius-sm); background: var(--c-surface-raised); border: 1.5px solid var(--c-border); font-weight: 600; color: var(--c-ink); }
+.gl-examples { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-8); }
+.gl-examples li { display: flex; flex-direction: column; }
+.gl-card-pic { inline-size: 160px; block-size: 160px; object-fit: contain; align-self: center; border-radius: var(--radius-md); background: var(--c-surface-raised); }
+.gl-type { display: flex; flex-wrap: wrap; gap: var(--space-8); align-items: flex-end; }
+.gl-type .field { flex: 1 1 220px; }
+.gl-type__kana { font-size: var(--fs-h3); min-block-size: 1.5em; margin: 0; color: var(--c-ink); }
+
+.gl-teach__point { display: flex; flex-direction: column; gap: var(--space-8); text-align: start; }
