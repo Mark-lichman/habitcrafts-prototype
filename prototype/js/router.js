@@ -98,6 +98,14 @@ const ROUTES = [
   { path: '/study/when',             load: () => import('./views/study-commit.js') },
   { path: '/study/groups',           load: () => import('./views/study-groups.js') },
   { path: '/study/group/:id',        load: () => import('./views/study-group.js') },
+  /* Goals and mastery (2026-11-29): docs/learning-and-mastery-pathways.md */
+  { path: '/study/goals',            load: () => import('./views/study-goals.js') },
+  { path: '/study/quest/:id',        load: () => import('./views/study-quest.js') },
+  { path: '/study/lesson',           load: () => import('./views/study-lesson.js') },
+  { path: '/study/jp/:n',            load: () => import('./views/study-jp-sheet.js') },
+  { path: '/study/goal/new',         load: () => import('./views/study-goal-new.js') },
+  { path: '/study/skill/:id',        load: () => import('./views/study-skill.js') },
+  { path: '/study/did/:id',          load: () => import('./views/study-did.js') },
 ];
 
 /* The fallback when the URL names no route. It is CONFIGURATION, not a

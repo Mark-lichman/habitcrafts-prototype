@@ -26,6 +26,8 @@ import * as store from '../store.js';
 import { flag } from '../config.js';
 import { html, icon, on, cls, plural } from '../ui.js';
 import * as when from './study-commit.js';
+import { movesPanel } from './study-quest.js';
+import { today } from '../data.js';
 
 export const meta = {
   title: 'Tonight',
@@ -248,6 +250,62 @@ function notification(deck) {
     </div>`;
 }
 
+/* The daily Japanese lesson, for a learner with a goal and no exam sheet.
+   The hero never names the goal. Once the lesson is done, the goal panel
+   shows what it moved (movesPanel). */
+function goalTonight(habit) {
+  const quest = store.quests()[0];
+  if (!quest) return null;
+  const done = store.goalLessonToday();
+  const l = store.goalLesson(quest);
+  if (!done && !l.cards.length) return null;
+  const words = l.cards.filter((c) => !c.check && c.kind === 'word').length;
+  const pats = l.cards.filter((c) => !c.check && c.kind === 'pattern').length;
+  const checks = l.cards.filter((c) => c.check).length;
+  const parts = [];
+  if (words) parts.push(plural(words, 'word'));
+  if (pats) parts.push(plural(pats, 'pattern'));
+  if (checks) parts.push(plural(checks, 'surprise check'));
+  const hero = done ? html`
+      <section class="hero study-hero" aria-labelledby="tonight-h">
+        <p class="hero__label t-label">Tonight</p>
+        <h2 id="tonight-h" class="study-hero__title">Done. Close the app.</h2>
+        <p class="hero__body t-body">${done.right} of ${done.cards} right. Nothing else is waiting here.</p>
+        ${habit ? html`<p class="hero__body t-body-sm">Tomorrow: ${habit.prompt || 'your usual time'}, around ${habit.time}.</p>` : ''}
+      </section>` : html`
+      <section class="hero study-hero" aria-labelledby="tonight-h">
+        <p class="hero__label t-label">Tonight · ${plural(l.minutes, 'minute')}, then you are done</p>
+        <h2 id="tonight-h" class="study-hero__title">Japanese: ${parts.join(', ')}</h2>
+        <p class="hero__body t-body-sm">${habit
+          ? html`${icon('clock', 'icon--sm')} ${habit.prompt || 'Tonight'}, around ${habit.time}`
+          : 'You have not picked a time yet. Start now, or pick one after.'}</p>
+        <a class="btn btn--gold study-hero__go" href="#/study/lesson">${icon('play', 'icon--sm')} Start, ${plural(l.minutes, 'min', '')}</a>
+      </section>`;
+  return html`
+    <div class="page page--study">
+      <header class="page-head">
+        <div class="page-head__text">
+          <h1 class="t-h1">Tonight</h1>
+          <p class="page-head__sub t-body">${today().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+        </div>
+      </header>
+      <div class="study-split">
+        <div class="study-split__main">
+          ${hero}
+          ${done ? movesPanel() : ''}
+        </div>
+        <aside class="study-split__rail">
+          ${habitPanel(habit, null)}
+          <section class="card study-panel" aria-labelledby="exam-h">
+            <h2 id="exam-h" class="t-label">Have an exam?</h2>
+            <p class="t-body-sm t-muted">Bring the study sheet. It gets its own lessons and plan.</p>
+            <a class="btn btn--ghost btn--sm" href="#/study/new">Bring a study sheet</a>
+          </section>
+        </aside>
+      </div>
+    </div>`;
+}
+
 /* --------------------------------------------------------------------------
    RENDER
 -------------------------------------------------------------------------- */
@@ -257,7 +315,7 @@ export function render() {
   const habit = store.studyHabit();
   if (!habit && flag('studyReminders')) return when.render({}, true);
   const deck = store.activeDeck();
-  if (!deck) return String(noDeck(habit));
+  if (!deck) return String(goalTonight(habit) || noDeck(habit));
 
   const tonight = store.studyTonight(deck);
   const days = store.daysToExam(deck);

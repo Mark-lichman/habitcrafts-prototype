@@ -17,3 +17,6 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 prototype/build.json
+
+# One account's own data (course material). See prototype/local.example/.
+prototype/local/

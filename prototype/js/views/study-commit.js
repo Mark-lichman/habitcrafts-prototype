@@ -129,6 +129,7 @@ export function mount(root) {
     store.setStudyTime(draft);
     draft = null;
     /* First time: the habit exists, now give it something to hold. */
-    router.go(first && !store.activeDeck() ? '/study/new' : '/study');
+    /* A learner with a goal has a lesson tonight already: go there, not to the sheet upload. */
+    router.go(first && !store.activeDeck() && !store.goalLesson().cards.length ? '/study/new' : '/study');
   });
 }

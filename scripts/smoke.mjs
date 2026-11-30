@@ -217,5 +217,56 @@ const sheet = store.sheetById('sheet-bio-resp');
 ok(sheet.lessons.every((l) => l.cards.every((c) => sheet.lines[c.line - 1])),
    'every card points at a real line of the sheet');
 
+/* The goal fixture is account data (prototype/local/accounts.js, git-ignored).
+   Without it these groups skip. */
+if (store.quests().length) {
+group('— goals and mastery: derived counts, gates, "I did it" —');
+const q = store.quests()[0];
+const food = store.skillById('sk-food');
+const fp = store.skillProgress(food);
+ok(fp.words === 15 && fp.wordsPast === 11, `Food talk: 11 of 15 new words past Learning (${fp.wordsPast} of ${fp.words})`);
+ok(store.skillStatus(food) === 'growing', 'Food talk is growing: items still in Learning');
+const advice = store.skillById('sk-advice');
+ok(store.skillStatus(advice) === 'ready', 'Ask for advice is ready: waiting items do not block "I did it"');
+ok(store.skillStatus(store.skillById('sk-family')) === 'locked', 'Family and grandkids is locked behind Ask for advice');
+ok(store.completeSkill('sk-food', {}) === null, 'a growing skill cannot be marked done');
+const conv = () => store.coreSkills().find((c) => c.id === 'C').have;
+const words620 = store.coreSkills().find((c) => c.id === 'W').have;
+ok(words620 === 620, `Words starts at 620 (${words620})`);
+const c0 = conv();
+const before0 = store.questSummary(q).done;
+store.completeSkill('sk-advice', { answers: ['yes', 'not-yet', 'yes'], help: 'little', english: 'none', feeling: 'Calm' });
+ok(store.skillStatus(advice) === 'done', 'a "not yet" answer does not block completion');
+ok(conv() === c0 + 1, 'the can-do adds 1 Conversation');
+ok(store.questSummary(q).done === before0 + 1, 'the tree counts one more skill done');
+ok(store.skillStatus(store.skillById('sk-family')) !== 'locked', 'finishing Ask for advice opens Family and grandkids');
+ok(store.englishTrend(q).at(-1) === 'none', 'the English answer joins the trend');
+ok(store.feelingWords().includes('Calm'), 'an own feeling word joins the list');
+const added = store.addSkill(q.id, { key: 'weekend', canDo: 'I can talk about the weekend.', due: '2027-01-02',
+  milestoneOn: '2026-12-19', milestone: 'At coffee, ask about the weekend.', keyPhrase: 'しゅうまつはなにをしますか。',
+  questions: ['a', 'b', 'c'] });
+ok(store.skillStatus(added) === 'growing' && store.questSkills(q).includes(added), 'a new small goal starts growing on the tree');
+
+group('— the daily Japanese lesson moves the goal —');
+ok(store.quests()[0].skills.every((sk) => (sk.items || []).every((i) => !/[一-鿿]/.test(i.jp))),
+   'the coffee goal has no kanji: every item is hiragana or katakana');
+ok(store.coreSkills().find((c) => c.id === 'K').notStarted, 'Kanji shows as not started');
+const gLesson = store.goalLesson();
+ok(gLesson.cards.length > 0 && gLesson.cards.length <= 10, `tonight has 1 to 10 cards (${gLesson.cards.length})`);
+ok(gLesson.cards.filter((c) => c.check).length <= 2, 'at most 2 surprise checks');
+ok(gLesson.cards.filter((c) => c.options).every((c) => c.options[c.correct] === (c.format === 'p' ? c.jp : c.en)),
+   'every pick and hear card holds its right answer');
+const foodBefore = store.skillProgress(store.skillById('sk-food')).wordsPast;
+const res = store.finishGoalLesson(gLesson.cards.map((c) => ({ skillId: c.skillId, jp: c.jp, format: c.format, check: c.check, right: true })));
+ok(store.goalLessonToday() === res, 'the lesson is recorded for today');
+ok(store.skillProgress(store.skillById('sk-food')).wordsPast > foodBefore, 'a right answer moves a Food talk word past Learning');
+const moves = store.goalLessonMoves();
+ok(moves && moves.skills.length === res.touched.length, 'the goal panel lists every skill the lesson touched');
+ok(moves.skills.reduce((n, m) => n + m.checks, 0) === gLesson.cards.filter((c) => c.check).length, 'passed surprise checks are counted');
+ok(store.finishGoalLesson([]) === res, 'a second finish on the same day changes nothing');
+} else {
+  group('— goals: skipped, no account goal data in prototype/local/accounts.js —');
+}
+
 console.log('\n' + (fails ? `${fails} FAILURE(S)` : 'all checks passed') + '\n');
 process.exit(fails ? 1 : 0);

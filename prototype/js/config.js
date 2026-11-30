@@ -60,6 +60,7 @@ const COACH_NAV = [
    Progress keep working, but the front door is about one exam. */
 const STUDENT_NAV = [
   { id: 'study',       href: '#/study',        icon: 'habits',    label: 'Tonight' },
+  { id: 'studyGoals',  href: '#/study/goals',  icon: 'goal',      label: 'Goals' },
   { id: 'studySheets', href: '#/study/sheets', icon: 'library',   label: 'Sheets' },
   { id: 'studyGroups', href: '#/study/groups', icon: 'community', label: 'Groups' },
   { id: 'profile',     href: '#/profile',      icon: 'person',    label: 'You' },

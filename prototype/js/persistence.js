@@ -102,6 +102,25 @@ export function seedState() {
     decks: [],
     attempts: [],
     studyGroups: structuredClone(STUDY_GROUPS).map((g) => Object.assign(g, { joined: false })),
+
+    /* --- goals and mastery (2026-11-29) -------------------------------
+       The quests, their skills and item states are fixtures (data-study.js).
+       State holds only what the learner adds:
+       addedSkills  small goals the learner made: { id, questId, ...draft }
+       skillChecks  "I did it" answers: { skillId, on, answers, help,
+                    english, feeling }. A skill is done when one exists.
+       feelings     feeling words the learner added to the starter list. */
+    addedSkills: [],
+    skillChecks: [],
+    feelings: [],
+    /* itemPractice  item states changed by the daily lesson, keyed
+                     "skillId|jp": { state, ticks, checks }. They overlay the
+                     fixture item.
+       goalLessons   one per day the lesson was finished: { on, before,
+                     after, cards, right }. before and after snapshot the
+                     goal, so Tonight can show what the lesson moved. */
+    itemPractice: {},
+    goalLessons: [],
   };
 }
 

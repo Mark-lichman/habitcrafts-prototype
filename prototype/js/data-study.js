@@ -318,3 +318,33 @@ export const STUDY_CUES = [
 export const STUDY_PLACES = ['At my desk', 'In bed', 'At the library', 'Wherever I am'];
 
 export const STUDY_TIMES = ['17:30', '19:30', '21:00'];
+
+/* ============================================================================
+   GOALS AND MASTERY                                          added 2026-11-29
+
+   The design spec is docs/learning-and-mastery-pathways.md in the HabitCrafts
+   app repo (Learning pathway, Mastery pathway, goal skills, real-unit points,
+   good goals C1 to C7). The example goal lives in the account file.
+
+   An item's `state` is a fixture fact here. In the app it is derived from the
+   attempt log: Learning ends after 3 right answers without help in write, say
+   and hear and 1 in pick; Mastered after 3 surprise checks right.
+     learning  { ticks: { w, s, h, p } }   right answers per format so far
+     waiting   { checks }                  surprise checks right, 0 to 2
+     mastered  {}
+   ========================================================================= */
+
+/* The goal data itself (quests, core skill counts, recommended small goals)
+   belongs to an account: prototype/local/accounts.js, git-ignored. Without
+   it the Goals tab and the daily lesson are empty. These defaults keep the
+   core skills readable for any account. */
+export const CORE_SKILLS = [
+  { id: 'W', label: 'Words',        base: 0, level: 1, next: 100, nextLabel: 'your first 100 words' },
+  { id: 'K', label: 'Kanji',        base: 0, level: 0, next: 50,  nextLabel: 'your first 50 kanji', notStarted: true },
+  { id: 'G', label: 'Grammar',      base: 0, level: 1, next: 20,  nextLabel: 'your first 20 patterns' },
+  { id: 'L', label: 'Listening',    base: 0, level: 1, next: 10,  nextLabel: 'slow, clear talk' },
+  { id: 'C', label: 'Conversation', base: 0, level: 1, next: 10,  nextLabel: 'routine A2 chats' },
+];
+
+/* Starter words for "How did it feel?". The learner can add their own. */
+export const FEELING_WORDS = ['Nervous', 'Fun', 'Proud', 'Hard', 'Easy', 'Surprised', 'Connected'];

@@ -47,7 +47,11 @@ import { iso, today, daysAgo } from './data.js';
 import { fixtureAdapter } from './persistence.js';
 import { convert } from './data-practices.js';
 import { coachProfile as coach } from './data-coach.js';
-import { STUDY_SHEETS, STUDY_PEOPLE, STUDY_CUES, STUDY_PLACES, STUDY_TIMES } from './data-study.js';
+import { STUDY_SHEETS, STUDY_PEOPLE, STUDY_CUES, STUDY_PLACES, STUDY_TIMES,
+  CORE_SKILLS as DEFAULT_CORE_SKILLS, FEELING_WORDS } from './data-study.js';
+/* One account's own data, from the git-ignored prototype/local/accounts.js.
+   Missing file = no account data: the prototype still runs. */
+const ACCOUNTS = await import('../local/accounts.js').then((m) => m.ACCOUNTS || {}).catch(() => ({}));
 
 /* --------------------------------------------------------------------------
    1. SEED + HYDRATE
@@ -1532,4 +1536,372 @@ export function studyNotification(deck) {
     : 'Mixed review, everything so far';
   const cue = h.prompt ? h.prompt.charAt(0).toUpperCase() + h.prompt.slice(1) : 'Tonight';
   return { title: cue, body: what + '. ' + tonight.minutesLeft + ' min, then you are done.' };
+}
+
+/* ==========================================================================
+   GOALS AND MASTERY                                         added 2026-11-29
+
+   The rules come from docs/learning-and-mastery-pathways.md (HabitCrafts app
+   repo). Every number below is derived from the item states and the learner's
+   "I did it" answers. Nothing stores a count.
+
+   SKILL STATUS, in order of precedence:
+     done     an "I did it" answer exists (or the fixture says doneOn)
+     locked   its gate is not met: a root still learning, or a skill not done
+     ready    nothing left in Learning: "I did it" opens
+     growing  everything else
+   Items waiting for a surprise check never hold up "I did it".
+
+   POINTS are real units: a word or pattern counts in its core skill the day
+   it is Mastered. A can-do adds 1 Conversation when its skill is done, and it
+   is tagged "you said" because the learner reports it.
+   ========================================================================== */
+
+/* The goal data belongs to the signed-in account (accountData().goals). */
+function goalData() { return accountData().goals || {}; }
+function Q() { return goalData().quests || []; }
+function coreDefs() { return goalData().coreSkills || DEFAULT_CORE_SKILLS; }
+
+export function quests() { return Q(); }
+export function questById(id) { return Q().find((q) => q.id === id) || null; }
+
+/** Fixture skills plus the ones the learner made. */
+export function questSkills(quest) {
+  if (!quest) return [];
+  const added = (state.addedSkills || []).filter((s) => s.questId === quest.id);
+  return quest.skills.concat(added);
+}
+
+export function skillById(id) {
+  for (const q of Q()) {
+    const s = questSkills(q).find((x) => x.id === id);
+    if (s) return s;
+  }
+  return null;
+}
+
+export function questOfSkill(skill) {
+  return Q().find((q) => questSkills(q).includes(skill)) || null;
+}
+
+/** The learner's "I did it" answer for a skill, or null. */
+export function skillCheck(skill) {
+  return (state.skillChecks || []).find((c) => c.skillId === skill.id) || null;
+}
+
+/** A skill's items with the daily lesson's changes laid over the fixture. */
+export function skillItems(skill) {
+  const over = state.itemPractice || {};
+  return (skill.items || []).map((i) => {
+    const o = over[skill.id + '|' + i.jp];
+    return o ? Object.assign({}, i, o) : i;
+  });
+}
+
+/** Counts for one skill. `words` counts only new words; patterns apart. */
+export function skillProgress(skill) {
+  const items = skillItems(skill);
+  const wordsOnly = items.filter((i) => i.kind === 'word');
+  const count = (list, st) => list.filter((i) => i.state === st).length;
+  return {
+    words: wordsOnly.length,
+    wordsPast: wordsOnly.filter((i) => i.state !== 'learning').length,
+    mastered: count(items, 'mastered'),
+    waiting: count(items, 'waiting'),
+    learning: count(items, 'learning'),
+    learningWords: count(wordsOnly, 'learning'),
+    learningPatterns: count(items.filter((i) => i.kind === 'pattern'), 'learning'),
+    total: items.length,
+  };
+}
+
+export function skillStatus(skill) {
+  if (skill.doneOn || skillCheck(skill)) return 'done';
+  const g = skill.gate;
+  if (g) {
+    const quest = questOfSkill(skill);
+    if (g.root && quest) {
+      const r = quest.roots.find((x) => x.jp === g.root);
+      if (r && r.state === 'learning') return 'locked';
+    }
+    if (g.skill) {
+      const other = skillById(g.skill);
+      if (other && skillStatus(other) !== 'done') return 'locked';
+    }
+  }
+  const p = skillProgress(skill);
+  if (p.total && p.learning === 0) return 'ready';
+  return 'growing';
+}
+
+/** The plain words a locked skill shows: its gate, never a price or a date. */
+export function gateLabel(skill) {
+  const g = skill.gate;
+  if (!g) return '';
+  if (g.root) return 'Opens when ' + g.root + ' leaves Learning';
+  const other = skillById(g.skill);
+  return 'Opens when ' + (other ? other.title : 'another skill') + ' is done';
+}
+
+export function questSummary(quest) {
+  const skills = questSkills(quest);
+  return { done: skills.filter((s) => skillStatus(s) === 'done').length, total: skills.length };
+}
+
+/** "How much English", oldest first: earlier coffees, then each "I did it". */
+export function englishTrend(quest) {
+  const own = (state.skillChecks || [])
+    .filter((c) => { const s = skillById(c.skillId); return s && questOfSkill(s) === quest; })
+    .map((c) => c.english);
+  return quest.english.concat(own);
+}
+
+/** The core skills with derived counts. A unit counts once, wherever it sits. */
+export function coreSkills() {
+  const seen = new Set();
+  const add = { W: 0, K: 0, G: 0, L: 0, C: 0 };
+  Q().forEach((q) => questSkills(q).forEach((s) => {
+    skillItems(s).forEach((i) => {
+      if (i.state !== 'mastered' || seen.has(i.jp)) return;
+      seen.add(i.jp);
+      add[i.kind === 'pattern' ? 'G' : 'W'] += 1;
+    });
+    if (skillStatus(s) === 'done') add.C += 1;
+  }));
+  return coreDefs().map((c) => Object.assign({}, c, { have: c.base + add[c.id] }));
+}
+
+export function coreLabel(id) {
+  const c = coreDefs().find((x) => x.id === id);
+  return c ? c.label : id;
+}
+
+export function recommendedSkills() { return goalData().recommended || []; }
+
+export function feelingWords() {
+  return FEELING_WORDS.concat((state.feelings || []).filter((f) => !FEELING_WORDS.includes(f)));
+}
+
+/** The pace line for a new small goal (C4): new words at 8 a day. */
+export function paceDays(newWords) {
+  return Math.max(1, Math.ceil(newWords / 8));
+}
+
+/* --- mutations ----------------------------------------------------------- */
+
+/** A small goal from the setup flow. Its new words start in Learning. */
+export function addSkill(questId, draft = {}) {
+  const rec = recommendedSkills().find((r) => r.key === draft.key) || null;
+  const newWords = rec ? rec.newWords : 6;
+  const skill = {
+    id: 'sk-' + Math.random().toString(36).slice(2, 8),
+    questId,
+    title: draft.title || (rec && rec.title) || 'My small goal',
+    cores: (rec && rec.cores) || ['W', 'C'],
+    canDo: draft.canDo,
+    due: draft.due,
+    milestone: { on: draft.milestoneOn, text: draft.milestone },
+    keyPhrase: draft.keyPhrase,
+    ifThen: draft.ifThen || '',
+    questions: draft.questions,
+    known: rec ? rec.known : 0,
+    createdOn: iso(today()),
+    items: Array.from({ length: newWords }, (_, i) => ({
+      jp: 'new word ' + (i + 1), en: '', kind: 'word', state: 'learning', ticks: { w: 0, s: 0, h: 0, p: 0 },
+    })).concat(((rec && rec.patterns) || []).map((p) => ({
+      jp: p, en: '', kind: 'pattern', state: 'learning', ticks: { w: 0, s: 0, h: 0, p: 0 },
+    }))),
+  };
+  state.addedSkills.push(skill);
+  commit({ type: 'skill-add', id: skill.id });
+  return skill;
+}
+
+/** "I did it". No answer blocks it: "Not yet" and "A lot" are both fine. */
+export function completeSkill(skillId, { answers = [], help = null, english = null, feeling = null } = {}) {
+  const skill = skillById(skillId);
+  if (!skill || skillStatus(skill) !== 'ready') return null;
+  const c = { skillId, on: iso(today()), answers, help, english, feeling };
+  state.skillChecks.push(c);
+  if (feeling && !feelingWords().includes(feeling)) state.feelings.push(feeling);
+  commit({ type: 'skill-done', id: skillId });
+  return c;
+}
+
+export function addFeelingWord(word) {
+  const w = String(word || '').trim();
+  if (!w || feelingWords().includes(w)) return;
+  state.feelings.push(w);
+  commit({ type: 'feeling-add' });
+}
+
+/* ==========================================================================
+   THE DAILY JAPANESE LESSON                                 added 2026-11-30
+
+   Tonight's lesson draws its cards from the main goal without naming it. It
+   takes up to 8 items still in Learning, from open skills with the nearest
+   due date first, and up to 2 surprise checks on items waiting for one.
+   Each card trains one format: the one with the most still to go, easiest
+   first (pick, hear, say, write). One right answer = one tick in that format.
+   Learning ends at 3 write, 3 say, 3 hear and 1 pick. A surprise check right
+   adds 1 check, and 3 make it Mastered. A missed check sends it back to
+   Learning with no ticks.
+   ========================================================================== */
+
+const NEED = { p: 1, h: 3, s: 3, w: 3 };
+const FORMAT_ORDER = ['p', 'h', 's', 'w'];
+
+export function otherGoals() { return goalData().otherGoals || []; }
+
+/** The life areas from the habit side: one per category that has habits. */
+export function lifeAreas() {
+  const by = new Map();
+  activeHabits().filter((h) => !h.studyHabit).forEach((h) => {
+    const key = String(h.category || 'other').replace(/^c-/, '');
+    if (!by.has(key)) by.set(key, []);
+    by.get(key).push(h);
+  });
+  return Array.from(by, ([key, habits]) => {
+    const cat = data.categories.find((c) => c.id.replace(/^c-/, '') === key);
+    return { key, name: cat ? cat.name : 'Other', habits, best: Math.max(...habits.map((h) => streakOf(h))) };
+  });
+}
+
+function goalSnapshot(quest) {
+  const out = {};
+  questSkills(quest).forEach((s) => {
+    const p = skillProgress(s);
+    out[s.id] = { wordsPast: p.wordsPast, words: p.words, mastered: p.mastered, learning: p.learning, status: skillStatus(s) };
+  });
+  return out;
+}
+
+/** The format a Learning item trains next. */
+function nextFormat(item) {
+  const t = item.ticks || { w: 0, s: 0, h: 0, p: 0 };
+  let best = null;
+  FORMAT_ORDER.forEach((f) => {
+    const left = NEED[f] - (t[f] || 0);
+    if (left > 0 && (!best || left > best.left)) best = { f, left };
+  });
+  return best ? best.f : 'p';
+}
+
+/** The finished lesson for today, or null. */
+export function goalLessonToday() {
+  const on = iso(today());
+  return (state.goalLessons || []).find((l) => l.on === on) || null;
+}
+
+/** Tonight's cards. Empty when today's lesson is already done. */
+export function goalLesson(quest = Q()[0]) {
+  if (!quest) return { cards: [], minutes: 0 };
+  const open = questSkills(quest)
+    .filter((s) => ['growing', 'ready'].includes(skillStatus(s)))
+    .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+  const pool = [];
+  open.forEach((s) => skillItems(s).forEach((i) => pool.push({ skill: s, item: i })));
+  const learning = pool.filter((x) => x.item.state === 'learning' && x.item.en).slice(0, 8);
+  const waiting = pool.filter((x) => x.item.state === 'waiting')
+    .sort((a, b) => (a.item.checks || 0) - (b.item.checks || 0)).slice(0, 2);
+  const all = pool.filter((x) => x.item.en);
+  const cards = learning.map((x) => ({ skillId: x.skill.id, jp: x.item.jp, en: x.item.en, kind: x.item.kind, format: nextFormat(x.item), check: false }))
+    .concat(waiting.map((x, k) => ({ skillId: x.skill.id, jp: x.item.jp, en: x.item.en, kind: x.item.kind, format: k % 2 ? 's' : 'w', check: true })));
+  /* Pick and hear cards get 3 options: the answer and 2 others from the goal. */
+  cards.forEach((c, n) => {
+    if (c.format !== 'p' && c.format !== 'h') return;
+    const others = all.filter((x) => x.item.jp !== c.jp && x.item.kind === c.kind);
+    const a = others[(n * 3) % others.length];
+    const b = others[(n * 3 + 5) % others.length];
+    const field = c.format === 'p' ? 'jp' : 'en';
+    const opts = [c[field], a && a.item[field], b && b.item[field]].filter((v, i, arr) => v && arr.indexOf(v) === i);
+    const shift = n % opts.length;
+    c.options = opts.slice(shift).concat(opts.slice(0, shift));
+    c.correct = c.options.indexOf(c[field]);
+  });
+  return { cards, minutes: Math.max(5, Math.round(cards.length * 1.2)) };
+}
+
+/** What today's lesson moved on the goal: per skill, before and after. */
+export function goalLessonMoves(quest = Q()[0]) {
+  const l = goalLessonToday();
+  if (!l || !quest) return null;
+  const now = goalSnapshot(quest);
+  const skills = questSkills(quest).filter((s) => l.before[s.id] && l.touched.includes(s.id)).map((s) => ({
+    skill: s, before: l.before[s.id], after: now[s.id], checks: (l.checksRight || {})[s.id] || 0,
+  }));
+  return { lesson: l, skills };
+}
+
+/* --- mutation ------------------------------------------------------------ */
+
+/** Finish today's lesson. results: [{ skillId, jp, format, check, right }]. */
+export function finishGoalLesson(results, quest = Q()[0]) {
+  if (goalLessonToday()) return goalLessonToday();
+  if (!state.itemPractice) state.itemPractice = {};
+  if (!state.goalLessons) state.goalLessons = [];
+  const before = goalSnapshot(quest);
+  results.forEach((r) => {
+    const skill = skillById(r.skillId);
+    if (!skill) return;
+    const item = skillItems(skill).find((i) => i.jp === r.jp);
+    if (!item) return;
+    const key = r.skillId + '|' + r.jp;
+    if (r.check) {
+      if (item.state !== 'waiting') return;
+      if (!r.right) { state.itemPractice[key] = { state: 'learning', ticks: { w: 0, s: 0, h: 0, p: 0 }, checks: 0 }; return; }
+      const checks = (item.checks || 0) + 1;
+      state.itemPractice[key] = checks >= 3 ? { state: 'mastered', checks } : { state: 'waiting', checks };
+      return;
+    }
+    if (item.state !== 'learning' || !r.right) return;
+    const ticks = Object.assign({ w: 0, s: 0, h: 0, p: 0 }, item.ticks);
+    ticks[r.format] = Math.min(NEED[r.format], (ticks[r.format] || 0) + 1);
+    const done = FORMAT_ORDER.every((f) => ticks[f] >= NEED[f]);
+    state.itemPractice[key] = done ? { state: 'waiting', ticks, checks: 0 } : { state: 'learning', ticks };
+  });
+  const l = {
+    on: iso(today()), before, cards: results.length, right: results.filter((r) => r.right).length,
+    touched: Array.from(new Set(results.map((r) => r.skillId))),
+    checksRight: results.filter((r) => r.check && r.right).reduce((m, r) => { m[r.skillId] = (m[r.skillId] || 0) + 1; return m; }, {}),
+  };
+  state.goalLessons.push(l);
+  commit({ type: 'goal-lesson' });
+  return l;
+}
+
+/* ==========================================================================
+   THE JAPANESE COURSE SHEETS                                added 2026-11-30
+
+   The signed-in learner's own course word lists, preloaded on Sheets. They
+   live in the account file (prototype/local/accounts.js), never in the repo.
+   They are not exam decks: they never take over Tonight. A word links to the
+   goal when a goal skill uses the same hiragana.
+   ========================================================================== */
+
+/** This account's data, or an empty object. */
+export function accountData() {
+  return ACCOUNTS[state.user && state.user.id] || {};
+}
+
+export function jpCourse() { return accountData().jpCourse || null; }
+export function jpLesson(n) {
+  const c = jpCourse();
+  return (c && c.lessons.find((l) => l.n === Number(n))) || null;
+}
+
+/** Every goal skill that uses this word, with the word's state there. */
+export function jpGoalUses(kana) {
+  const out = [];
+  Q().forEach((q) => questSkills(q).forEach((s) => {
+    const i = skillItems(s).find((x) => x.jp === kana);
+    if (i) out.push({ skill: s, state: i.state });
+  }));
+  return out;
+}
+
+/** For one lesson: its word count and how many of them a goal uses. */
+export function jpLessonSummary(lesson) {
+  const used = lesson.items.filter(([kana]) => jpGoalUses(kana).length).length;
+  return { words: lesson.items.length, used };
 }
