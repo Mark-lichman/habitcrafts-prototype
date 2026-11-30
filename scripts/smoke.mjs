@@ -220,19 +220,59 @@ ok(sheet.lessons.every((l) => l.cards.every((c) => sheet.lines[c.line - 1])),
 /* The goal fixture is account data (prototype/local/accounts.js, git-ignored).
    Without it these groups skip. */
 if (store.quests().length) {
-group('— goals and mastery: derived counts, gates, "I did it" —');
+group('— goals: derived counts and the "not on a sheet is new" rule —');
 const q = store.quests()[0];
 const food = store.skillById('sk-food');
 const fp = store.skillProgress(food);
-ok(fp.words === 15 && fp.wordsPast === 11, `Food talk: 11 of 15 new words past Learning (${fp.wordsPast} of ${fp.words})`);
-ok(store.skillStatus(food) === 'growing', 'Food talk is growing: items still in Learning');
+ok(fp.words === 15 && fp.wordsPast === 5, `Food talk: 5 of 15 new words past Learning (${fp.wordsPast} of ${fp.words})`);
+const foodItems = store.skillItems(food);
+ok(foodItems.filter((i) => !i.isNew).every((i) => store.onSheet(i)) && foodItems.some((i) => i.isNew),
+   'Food talk mixes sheet words and new words');
+ok(foodItems.filter((i) => i.isNew).every((i) => i.state === 'learning' && !i.taught),
+   'a word not on a sheet starts in Learning, not taught yet, whatever the fixture says');
 const advice = store.skillById('sk-advice');
-ok(store.skillStatus(advice) === 'ready', 'Ask for advice is ready: waiting items do not block "I did it"');
+ok(store.skillStatus(advice) === 'growing', 'Ask for advice is growing: none of its 4 items is on a sheet');
 ok(store.skillStatus(store.skillById('sk-family')) === 'locked', 'Family and grandkids is locked behind Ask for advice');
 ok(store.completeSkill('sk-food', {}) === null, 'a growing skill cannot be marked done');
+const wordsHave = store.coreSkills().find((c) => c.id === 'W').have;
+ok(wordsHave === 602, `Words counts only Mastered sheet words (${wordsHave})`);
+
+group('— the daily Japanese lesson: sheets first, new items taught first —');
+ok(q.skills.every((sk) => (sk.items || []).every((i) => !/[一-鿿]/.test(i.jp))),
+   'the coffee goal has no kanji: every item is hiragana or katakana');
+ok(store.coreSkills().find((c) => c.id === 'K').notStarted, 'Kanji shows as not started');
+const gLesson = store.goalLesson();
+const teach = gLesson.cards.filter((c) => c.teach);
+ok(gLesson.cards.length > 0 && gLesson.cards.length <= 12, `tonight has 1 to 12 cards (${gLesson.cards.length})`);
+ok(teach.length <= 2 && teach.length === gLesson.fresh, `at most 2 new items, each with a teach card (${teach.length})`);
+ok(teach.every((t) => { const k = gLesson.cards.indexOf(t); const nx = gLesson.cards[k + 1]; return nx && nx.jp === t.jp && nx.format === 'p'; }),
+   'each teach card is followed by an easy pick of the same item');
+ok(gLesson.cards.slice(0, teach.length * 2).every((c) => c.teach || c.format === 'p'), 'new items open the lesson');
+const practice = gLesson.cards.filter((c) => !c.check && !c.teach && !teach.some((t) => t.jp === c.jp));
+ok(practice.length >= teach.length && practice.every((c) => store.onSheet(c)), 'the rest of the practice comes from the sheets');
+ok(gLesson.keep <= 3 && gLesson.cards.filter((c) => c.check).length === gLesson.keep, `Keep closes the lesson with at most 3 items (${gLesson.keep})`);
+ok(gLesson.cards.slice(-gLesson.keep).every((c) => c.check), 'Keep items come last');
+ok(gLesson.fresh + gLesson.practice + gLesson.keep <= 10, 'the lesson holds at most 10 items');
+ok(gLesson.cards.filter((c) => c.options).every((c) => c.options[c.correct] === (c.format === 'p' ? c.jp : c.en)),
+   'every pick and hear card holds its right answer');
+const garden = store.skillById('sk-garden');
+const gardenTicks = () => store.skillItems(garden).reduce((n, i) => n + Object.values(i.ticks || {}).reduce((a, b) => a + b, 0), 0);
+const ticksBefore = gardenTicks();
+const res = store.finishGoalLesson(gLesson.cards.map((c) => ({ skillId: c.skillId, jp: c.jp, format: c.format, check: c.check, teach: !!c.teach, right: c.teach ? null : true })));
+ok(store.goalLessonToday() === res, 'the lesson is recorded for today');
+ok(res.cards === gLesson.cards.length - teach.length && res.taught === teach.length, 'teach cards earn no credit and are not scored');
+ok(teach.every((t) => store.skillItems(store.skillById(t.skillId)).find((i) => i.jp === t.jp).taught), 'a teach card marks the item taught');
+ok(gardenTicks() > ticksBefore, 'a right answer adds a tick to a Her garden word');
+const moves = store.goalLessonMoves();
+ok(moves && moves.skills.length === res.touched.length, 'the goal panel lists every skill the lesson touched');
+ok(moves.skills.reduce((n, m) => n + m.checks, 0) === gLesson.cards.filter((c) => c.check).length, 'passed surprise checks are counted');
+ok(store.finishGoalLesson([]) === res, 'a second finish on the same day changes nothing');
+
+group('— "I did it" —');
+/* Move Ask for advice's items out of Learning, as later lessons would. */
+store.skillItems(advice).forEach((i) => { store.state.itemPractice['sk-advice|' + i.jp] = { state: 'waiting', checks: 1, taught: true }; });
+ok(store.skillStatus(advice) === 'ready', 'Ask for advice is ready once nothing is in Learning: waiting items do not block it');
 const conv = () => store.coreSkills().find((c) => c.id === 'C').have;
-const words620 = store.coreSkills().find((c) => c.id === 'W').have;
-ok(words620 === 620, `Words starts at 620 (${words620})`);
 const c0 = conv();
 const before0 = store.questSummary(q).done;
 store.completeSkill('sk-advice', { answers: ['yes', 'not-yet', 'yes'], help: 'little', english: 'none', feeling: 'Calm' });
@@ -246,24 +286,6 @@ const added = store.addSkill(q.id, { key: 'weekend', canDo: 'I can talk about th
   milestoneOn: '2026-12-19', milestone: 'At coffee, ask about the weekend.', keyPhrase: 'しゅうまつはなにをしますか。',
   questions: ['a', 'b', 'c'] });
 ok(store.skillStatus(added) === 'growing' && store.questSkills(q).includes(added), 'a new small goal starts growing on the tree');
-
-group('— the daily Japanese lesson moves the goal —');
-ok(store.quests()[0].skills.every((sk) => (sk.items || []).every((i) => !/[一-鿿]/.test(i.jp))),
-   'the coffee goal has no kanji: every item is hiragana or katakana');
-ok(store.coreSkills().find((c) => c.id === 'K').notStarted, 'Kanji shows as not started');
-const gLesson = store.goalLesson();
-ok(gLesson.cards.length > 0 && gLesson.cards.length <= 10, `tonight has 1 to 10 cards (${gLesson.cards.length})`);
-ok(gLesson.cards.filter((c) => c.check).length <= 2, 'at most 2 surprise checks');
-ok(gLesson.cards.filter((c) => c.options).every((c) => c.options[c.correct] === (c.format === 'p' ? c.jp : c.en)),
-   'every pick and hear card holds its right answer');
-const foodBefore = store.skillProgress(store.skillById('sk-food')).wordsPast;
-const res = store.finishGoalLesson(gLesson.cards.map((c) => ({ skillId: c.skillId, jp: c.jp, format: c.format, check: c.check, right: true })));
-ok(store.goalLessonToday() === res, 'the lesson is recorded for today');
-ok(store.skillProgress(store.skillById('sk-food')).wordsPast > foodBefore, 'a right answer moves a Food talk word past Learning');
-const moves = store.goalLessonMoves();
-ok(moves && moves.skills.length === res.touched.length, 'the goal panel lists every skill the lesson touched');
-ok(moves.skills.reduce((n, m) => n + m.checks, 0) === gLesson.cards.filter((c) => c.check).length, 'passed surprise checks are counted');
-ok(store.finishGoalLesson([]) === res, 'a second finish on the same day changes nothing');
 } else {
   group('— goals: skipped, no account goal data in prototype/local/accounts.js —');
 }

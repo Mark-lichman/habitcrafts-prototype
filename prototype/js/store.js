@@ -1589,12 +1589,35 @@ export function skillCheck(skill) {
   return (state.skillChecks || []).find((c) => c.skillId === skill.id) || null;
 }
 
+/* SHEET WORDS. The learner's lesson sheets (accountData().jpCourse) decide
+   what counts as already met. Learning pathway rule: an item that is not on
+   a sheet is completely new, whatever a goal fixture says about it. It starts
+   in Learning with no ticks, and its first lesson opens with a teach card. */
+let sheetSet = null;
+let sheetSetFor = null;
+function normKana(k) { return String(k || '').replace(/\[.*?\]/g, '').replace(/[〜~]/g, '').trim(); }
+function sheetWords() {
+  const c = jpCourse();
+  if (sheetSetFor !== c) {
+    sheetSetFor = c;
+    sheetSet = c ? new Set(c.lessons.flatMap((l) => l.items.map(([k]) => normKana(k)))) : null;
+  }
+  return sheetSet;
+}
+/** True if the item is on one of the learner's lesson sheets. No sheets = every item counts as met. */
+export function onSheet(item) {
+  const set = sheetWords();
+  return !set || set.has(normKana(item.jp));
+}
+
 /** A skill's items with the daily lesson's changes laid over the fixture. */
 export function skillItems(skill) {
   const over = state.itemPractice || {};
   return (skill.items || []).map((i) => {
     const o = over[skill.id + '|' + i.jp];
-    return o ? Object.assign({}, i, o) : i;
+    const met = onSheet(i);
+    const base = met ? i : Object.assign({}, i, { state: 'learning', ticks: { w: 0, s: 0, h: 0, p: 0 }, checks: 0 });
+    return Object.assign({}, base, { isNew: !met, taught: met }, o || {});
   });
 }
 
@@ -1801,12 +1824,36 @@ export function goalLesson(quest = Q()[0]) {
     .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
   const pool = [];
   open.forEach((s) => skillItems(s).forEach((i) => pool.push({ skill: s, item: i })));
-  const learning = pool.filter((x) => x.item.state === 'learning' && x.item.en).slice(0, 8);
+  /* THE MIX (spec: Daily lesson). 10 items: about 2 New, 5 Practice, 3 Keep.
+       New       not on a sheet and not taught yet: a teach card, then a pick
+       Practice  in Learning: sheet items first, then items already taught
+       Keep      surprise checks, plus now and then a Mastered item that
+                 resurfaces as a surprise (never shown as a due review)
+     Order: New opens, Practice follows, Keep closes. */
+  const SIZE = 10;
+  const KEEP_MAX = 3;
+  const learningAll = pool.filter((x) => x.item.state === 'learning' && x.item.en);
+  const untaught = learningAll.filter((x) => x.item.isNew && !x.item.taught);
   const waiting = pool.filter((x) => x.item.state === 'waiting')
-    .sort((a, b) => (a.item.checks || 0) - (b.item.checks || 0)).slice(0, 2);
+    .sort((a, b) => (a.item.checks || 0) - (b.item.checks || 0));
+  /* A Mastered item resurfaces on about 1 day in 3, from any skill of the goal. */
+  const dayN = Math.floor(today().getTime() / 86400000);
+  const mastered = [];
+  questSkills(quest).forEach((s) => skillItems(s).forEach((i) => { if (i.state === 'mastered' && i.en) mastered.push({ skill: s, item: i }); }));
+  const resurface = dayN % 3 === 0 && mastered.length ? [mastered[dayN % mastered.length]] : [];
+  const keep = waiting.slice(0, KEEP_MAX - resurface.length).concat(resurface);
+  /* Keep comes first when space is short: a backlog of checks pauses New. */
+  const backlog = waiting.length > KEEP_MAX * 2;
+  const fresh = backlog ? [] : untaught.slice(0, 2);
+  const practicePool = learningAll.filter((x) => !x.item.isNew)
+    .concat(learningAll.filter((x) => x.item.isNew && x.item.taught));
+  const practice = practicePool.slice(0, SIZE - fresh.length - keep.length);
   const all = pool.filter((x) => x.item.en);
-  const cards = learning.map((x) => ({ skillId: x.skill.id, jp: x.item.jp, en: x.item.en, kind: x.item.kind, format: nextFormat(x.item), check: false }))
-    .concat(waiting.map((x, k) => ({ skillId: x.skill.id, jp: x.item.jp, en: x.item.en, kind: x.item.kind, format: k % 2 ? 's' : 'w', check: true })));
+  const base = (x) => ({ skillId: x.skill.id, jp: x.item.jp, en: x.item.en, kind: x.item.kind, check: false });
+  const cards = []
+    .concat(fresh.flatMap((x) => [Object.assign(base(x), { format: 't', teach: true }), Object.assign(base(x), { format: 'p' })]))
+    .concat(practice.map((x) => Object.assign(base(x), { format: nextFormat(x.item) })))
+    .concat(keep.map((x, k) => Object.assign(base(x), { format: k % 2 ? 's' : 'w', check: true, resurface: x.item.state === 'mastered' })));
   /* Pick and hear cards get 3 options: the answer and 2 others from the goal. */
   cards.forEach((c, n) => {
     if (c.format !== 'p' && c.format !== 'h') return;
@@ -1819,7 +1866,7 @@ export function goalLesson(quest = Q()[0]) {
     c.options = opts.slice(shift).concat(opts.slice(0, shift));
     c.correct = c.options.indexOf(c[field]);
   });
-  return { cards, minutes: Math.max(5, Math.round(cards.length * 1.2)) };
+  return { cards, minutes: Math.max(5, Math.round(cards.length * 1.2)), fresh: fresh.length, practice: practice.length, keep: keep.length };
 }
 
 /** What today's lesson moved on the goal: per skill, before and after. */
@@ -1847,21 +1894,32 @@ export function finishGoalLesson(results, quest = Q()[0]) {
     const item = skillItems(skill).find((i) => i.jp === r.jp);
     if (!item) return;
     const key = r.skillId + '|' + r.jp;
+    if (r.teach) {
+      state.itemPractice[key] = Object.assign({ state: item.state, ticks: item.ticks, checks: item.checks || 0 }, state.itemPractice[key], { taught: true });
+      return;
+    }
+    if (r.check && item.state === 'mastered') {
+      if (!r.right) state.itemPractice[key] = Object.assign({}, state.itemPractice[key], { state: 'mastered', checks: 0, taught: true, recheck: true });
+      return;
+    }
     if (r.check) {
       if (item.state !== 'waiting') return;
-      if (!r.right) { state.itemPractice[key] = { state: 'learning', ticks: { w: 0, s: 0, h: 0, p: 0 }, checks: 0 }; return; }
+      if (!r.right) { state.itemPractice[key] = { state: 'learning', ticks: { w: 0, s: 0, h: 0, p: 0 }, checks: 0, taught: true }; return; }
       const checks = (item.checks || 0) + 1;
-      state.itemPractice[key] = checks >= 3 ? { state: 'mastered', checks } : { state: 'waiting', checks };
+      state.itemPractice[key] = checks >= 3 ? { state: 'mastered', checks, taught: true } : { state: 'waiting', checks, taught: true };
       return;
     }
     if (item.state !== 'learning' || !r.right) return;
     const ticks = Object.assign({ w: 0, s: 0, h: 0, p: 0 }, item.ticks);
     ticks[r.format] = Math.min(NEED[r.format], (ticks[r.format] || 0) + 1);
     const done = FORMAT_ORDER.every((f) => ticks[f] >= NEED[f]);
-    state.itemPractice[key] = done ? { state: 'waiting', ticks, checks: 0 } : { state: 'learning', ticks };
+    const keep = { taught: true };
+    state.itemPractice[key] = Object.assign(keep, done ? { state: 'waiting', ticks, checks: 0 } : { state: 'learning', ticks });
   });
+  const scored = results.filter((r) => !r.teach);
   const l = {
-    on: iso(today()), before, cards: results.length, right: results.filter((r) => r.right).length,
+    on: iso(today()), before, cards: scored.length, right: scored.filter((r) => r.right).length,
+    taught: results.filter((r) => r.teach).length,
     touched: Array.from(new Set(results.map((r) => r.skillId))),
     checksRight: results.filter((r) => r.check && r.right).reduce((m, r) => { m[r.skillId] = (m[r.skillId] || 0) + 1; return m; }, {}),
   };

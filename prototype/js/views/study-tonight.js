@@ -259,12 +259,14 @@ function goalTonight(habit) {
   const done = store.goalLessonToday();
   const l = store.goalLesson(quest);
   if (!done && !l.cards.length) return null;
-  const words = l.cards.filter((c) => !c.check && c.kind === 'word').length;
-  const pats = l.cards.filter((c) => !c.check && c.kind === 'pattern').length;
+  const practice = l.cards.filter((c) => !c.check && !c.teach && !(c.format === 'p' && l.cards.some((t) => t.teach && t.jp === c.jp)));
+  const words = practice.filter((c) => c.kind === 'word').length;
+  const pats = practice.filter((c) => c.kind === 'pattern').length;
   const checks = l.cards.filter((c) => c.check).length;
   const parts = [];
   if (words) parts.push(plural(words, 'word'));
   if (pats) parts.push(plural(pats, 'pattern'));
+  if (l.fresh) parts.push(l.fresh + ' new');
   if (checks) parts.push(plural(checks, 'surprise check'));
   const hero = done ? html`
       <section class="hero study-hero" aria-labelledby="tonight-h">

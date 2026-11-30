@@ -109,9 +109,9 @@ export function render(params) {
                 <ul class="qt-rows">
                   ${of('learning').map((i) => html`
                     <li class="qt-row"><span class="qt-row__jp" lang="ja">${i.jp}</span>
-                      <span class="qt-row__en">${i.en}</span><span class="qt-row__tk">${ticks(i)}</span></li>`)}
+                      <span class="qt-row__en">${i.en}${i.isNew ? html` <span class="qt-tag">${i.taught ? 'new' : 'new, not taught yet'}</span>` : ''}</span><span class="qt-row__tk">${ticks(i)}</span></li>`)}
                 </ul>
-                <p class="t-body-sm t-muted">W write, S say, H hear, P pick. One tick a day per format, only without help.</p>` : ''}
+                <p class="t-body-sm t-muted">W write, S say, H hear, P pick. One tick a day per format, only without help. "New" means not on your lesson sheets: the lesson teaches it first.</p>` : ''}
             </section>` : ''}
 
           <section class="study-panel">${action(skill, st, p)}</section>

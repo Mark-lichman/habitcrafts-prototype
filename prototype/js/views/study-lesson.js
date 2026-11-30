@@ -32,6 +32,7 @@ const FORMAT = {
   h: { word: 'Hear', ask: () => 'Listen. What does it mean?' },
   s: { word: 'Say', ask: (c) => 'Say it out loud: "' + c.en + '"' },
   w: { word: 'Write', ask: (c) => 'Write it in hiragana: "' + c.en + '"' },
+  t: { word: 'New', ask: () => '' },
 };
 
 let session = null;
@@ -65,7 +66,15 @@ function card(s, c, i) {
   const a = s.answers[i] || {};
   const f = FORMAT[c.format];
   let body;
-  if (c.options) {
+  if (c.teach) {
+    /* A completely new item: teach it before asking anything. No credit. */
+    body = html`
+      <h2 class="pcard__title gl-jp gl-teach__jp" lang="ja">${c.jp}</h2>
+      <p class="pcard__body">${c.kind === 'pattern' ? 'Pattern' : 'Word'}: ${c.en}</p>
+      <div class="pcard__actions"><button class="btn btn--secondary" type="button" data-say="${c.jp}">${icon('play', 'icon--sm')} Hear it</button></div>
+      <p class="pcard__body t-muted">This one is not on your lesson sheets, so it is new. Listen, say it once, then try it on the next card.</p>
+      ${nextBtn(s, i)}`;
+  } else if (c.options) {
     const answered = a.picked != null;
     body = html`
       <h2 class="pcard__title">${f.ask(c)}</h2>
@@ -108,13 +117,14 @@ function card(s, c, i) {
   return html`
     <li class="${cls('pcard', 'pcard--gl')}" data-card="${i}" ${i > s.at ? 'hidden' : ''}>
       <div class="pcard__inner">
-        <p class="pcard__kicker t-label">${c.check ? 'Surprise check' : f.word} · ${c.kind === 'pattern' ? 'Pattern' : 'Word'}</p>
+        <p class="pcard__kicker t-label">${c.check ? 'Surprise check' : c.teach ? 'New, not on your sheets' : f.word} · ${c.kind === 'pattern' ? 'Pattern' : 'Word'}</p>
         ${body}
       </div>
     </li>`;
 }
 
 function right(c, a) {
+  if (c.teach) return null;
   if (!a) return false;
   return c.options ? a.picked === c.correct : a.grade === 'got';
 }
@@ -201,7 +211,7 @@ export function mount(root) {
       if (session.at < session.cards.length - 1) { session.at += 1; router.refresh(); return; }
       session.finished = true;
       store.finishGoalLesson(session.cards.map((c, i) => ({
-        skillId: c.skillId, jp: c.jp, format: c.format, check: c.check, right: right(c, session.answers[i]),
+        skillId: c.skillId, jp: c.jp, format: c.format, check: c.check, teach: !!c.teach, right: right(c, session.answers[i]),
       })));
     });
   }
