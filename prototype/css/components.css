@@ -6587,3 +6587,22 @@ a.qt-tag { text-decoration: none; }
 .gl-studied__note { margin: 0; color: var(--c-ink); }
 .gl-point__pattern { margin: 0; font-weight: 600; }
 .gl-more { display: flex; flex-direction: column; gap: var(--space-8); align-items: flex-start; }
+
+/* --- the drawn tree (design: MTQuestTree) -------------------------------- */
+.qt-tree { position: relative; }
+.qt-tree > :not(.qt-tree__svg) { position: relative; z-index: 1; }
+.qt-tree__svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; z-index: 0; pointer-events: none; overflow: visible; }
+.qt-tree__svg path { fill: none; stroke-linecap: round; }
+.qt-trunk { stroke: var(--c-sage-300); stroke-width: 6; }
+.qt-branch { stroke: var(--c-sage-300); stroke-width: 3; }
+.qt-gate { stroke: var(--c-sage-500); stroke-width: 2; stroke-dasharray: 5 5; }
+.qt-rootline { stroke: var(--c-amber-700); stroke-width: 2; opacity: .6; }
+.qt-crown { display: flex; justify-content: center; }
+.qt-tier { display: flex; flex-wrap: wrap; justify-content: center; }
+.qt-tier .qt-node { flex: 0 1 200px; }
+.qt-tier__h, .qt-tier__note { text-align: center; }
+.qt-tier__h { background: var(--c-surface-raised); align-self: center; padding-inline: var(--space-8); border-radius: var(--radius-sm); }
+.qt-roots { justify-content: center; border-block-start: 0; }
+.qt-roots > .t-body-sm { flex-basis: 100%; text-align: center; }
+.qt-tier { column-gap: 56px; row-gap: var(--space-16); }
+.qt-tier .qt-node { flex: 0 1 190px; }

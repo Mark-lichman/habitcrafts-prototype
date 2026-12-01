@@ -50,7 +50,7 @@ function node(skill) {
   else line = p.wordsPast + ' of ' + plural(p.words, 'new word') + ' past Learning';
   const pct = p.words ? Math.round((p.wordsPast / p.words) * 100) : (st === 'ready' ? 100 : 0);
   return html`
-    <li class="${cls('qt-node', 'qt-node--' + st)}">
+    <li class="${cls('qt-node', 'qt-node--' + st)}" data-node="${skill.id}" data-state="${st}" data-gate="${(skill.gate && skill.gate.skill) || ''}">
       <a class="qt-node__link" href="#/study/skill/${skill.id}">
         <span class="qt-node__title">${skill.title}</span>
         <span class="qt-node__line">${line}</span>
@@ -184,19 +184,24 @@ export function render(params = {}) {
 
       <div class="study-split">
         <div class="study-split__main">
-          <section class="card qt-tree" aria-label="The coffee quest as a skill tree">
+          <section class="card qt-tree" aria-label="The coffee quest as a skill tree" data-tree>
+            <svg class="qt-tree__svg" aria-hidden="true" data-tree-svg></svg>
             <div class="qt-tree__top">
-              <div class="qt-seal" role="img" aria-label="${sum.done} of ${sum.total} skills done">
+              ${trend(quest)}
+            </div>
+            ${/* The tree grows up from its roots (design: MTQuestTree). The crown
+                 counts skills done. Branches are drawn after layout (drawTree). */ ''}
+            <div class="qt-crown">
+              <div class="qt-seal" role="img" aria-label="${sum.done} of ${sum.total} skills done" data-crown>
                 <span class="qt-seal__n">${sum.done} of ${sum.total}</span>
                 <span class="qt-seal__l">skills done</span>
               </div>
-              ${trend(quest)}
             </div>
 
             ${locked.length ? html`
               <h2 class="t-label qt-tier__h">Locked</h2>
               <ul class="qt-tier">${locked.map(node)}</ul>
-              <p class="t-body-sm t-muted">A locked skill names its gate, never a price or a date.</p>` : ''}
+              <p class="t-body-sm t-muted qt-tier__note">A locked skill names its gate, never a price or a date.</p>` : ''}
 
             <h2 class="t-label qt-tier__h">Growing</h2>
             <ul class="qt-tier">${open.map(node)}</ul>
@@ -205,9 +210,9 @@ export function render(params = {}) {
               <h2 class="t-label qt-tier__h">Done</h2>
               <ul class="qt-tier">${done.map(node)}</ul>` : ''}
 
-            <div class="qt-roots">
+            <div class="qt-roots" data-roots>
               <span class="t-body-sm t-muted">Roots, from your lessons:</span>
-              ${quest.roots.map((r) => html`<span class="${cls('qt-root', r.state === 'learning' && 'is-learning')}" lang="ja">${r.jp} ${r.state === 'learning' ? '· learning' : '✓'}</span>`)}
+              ${quest.roots.map((r) => html`<span class="${cls('qt-root', r.state === 'learning' && 'is-learning')}" lang="ja" data-root>${r.jp} ${r.state === 'learning' ? '· learning' : '✓'}</span>`)}
             </div>
           </section>
         </div>
@@ -231,5 +236,59 @@ export function render(params = {}) {
     </div>`);
 }
 
-/* Nothing to bind: every control is a link. app.js re-renders on commit. */
-export function mount() { return function destroy() {}; }
+/* THE BRANCHES. Drawn after layout, because the nodes wrap with the screen
+   width. A trunk runs from the roots up to the crown. Every skill hangs off
+   the trunk on a curved branch. A locked skill also gets a dashed line down
+   to the skill that opens it. Every control is still a plain link. */
+function drawTree(root) {
+  const tree = root.querySelector('[data-tree]');
+  const svg = tree && tree.querySelector('[data-tree-svg]');
+  if (!tree || !svg) return;
+  const box = tree.getBoundingClientRect();
+  const at = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height }; };
+  const crown = tree.querySelector('[data-crown]');
+  const roots = tree.querySelector('[data-roots]');
+  if (!crown || !roots) return;
+  const c = at(crown);
+  const rb = at(roots);
+  const tx = c.x + c.w / 2;
+  const top = c.y + c.h;
+  const base = rb.y;
+  const paths = [`<path class="qt-trunk" d="M${tx} ${base} L${tx} ${top}"/>`];
+  const nodes = Array.from(tree.querySelectorAll('[data-node]'));
+  nodes.forEach((n) => {
+    const r = at(n);
+    const cx = r.x + r.w / 2;
+    if (Math.abs(cx - tx) < r.w / 2) return; /* it sits on the trunk */
+    const left = cx < tx;
+    const sx = left ? r.x + r.w : r.x;
+    const sy = r.y + r.h / 2;
+    const jy = Math.min(base, sy + r.h * 0.6);
+    paths.push(`<path class="qt-branch" d="M${tx} ${jy} C${tx} ${sy} ${(tx + sx) / 2} ${sy} ${sx} ${sy}"/>`);
+  });
+  nodes.filter((n) => n.dataset.gate).forEach((n) => {
+    const g = tree.querySelector(`[data-node="${n.dataset.gate}"]`);
+    if (!g) return;
+    const a = at(n);
+    const b = at(g);
+    const ax = a.x + a.w / 2;
+    const bx = b.x + b.w / 2;
+    paths.push(`<path class="qt-gate" d="M${ax} ${a.y + a.h} C${ax} ${(a.y + a.h + b.y) / 2} ${bx} ${(a.y + a.h + b.y) / 2} ${bx} ${b.y}"/>`);
+  });
+  tree.querySelectorAll('[data-root]').forEach((el) => {
+    const r = at(el);
+    const cx = r.x + r.w / 2;
+    paths.push(`<path class="qt-rootline" d="M${cx} ${r.y} C${cx} ${base - 8} ${tx} ${r.y} ${tx} ${base - 4}"/>`);
+  });
+  svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+  svg.innerHTML = paths.join('');
+}
+
+let onResize = null;
+export function mount(root) {
+  requestAnimationFrame(() => drawTree(root));
+  if (onResize) window.removeEventListener('resize', onResize);
+  onResize = () => drawTree(root);
+  window.addEventListener('resize', onResize);
+  return function destroy() { window.removeEventListener('resize', onResize); onResize = null; };
+}
