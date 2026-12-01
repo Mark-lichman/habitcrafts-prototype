@@ -22,7 +22,9 @@ export const meta = {
    anything outside a studied lesson is new and gets a teach card first. */
 function studiedBtn(kind, n) {
   const on = store.isStudied(kind, n);
-  return html`<button class="${cls('chip', 'gl-studied', on && 'is-on')}" type="button" data-studied="${kind}" data-n="${n}" aria-pressed="${on ? 'true' : 'false'}">${on ? icon('tick', 'icon--sm') : ''} ${on ? 'Studied' : 'Not yet'}</button>`;
+  const note = store.studiedNoteText(kind, n);
+  return html`<button class="${cls('chip', 'gl-studied', on && 'is-on')}" type="button" data-studied="${kind}" data-n="${n}" aria-pressed="${on ? 'true' : 'false'}">${on ? icon('tick', 'icon--sm') : ''} ${on ? 'Studied' : 'Not yet'}</button>
+    ${note ? html`<p class="t-body-sm gl-studied__note" role="status">${note}</p>` : ''}`;
 }
 
 function jpSection() {
@@ -119,8 +121,8 @@ export function render() {
 
 /* "Studied" toggles: one tap each, then the page re-renders on commit. */
 export function mount(root) {
-  if (!root.__hcSheetsBound) {
-    root.__hcSheetsBound = true;
+  if (!root.__hcStudiedBound) {
+    root.__hcStudiedBound = true;
     on(root, 'click', '[data-studied]', (e, el) => store.toggleStudied(el.getAttribute('data-studied'), el.getAttribute('data-n')));
   }
   return function destroy() {};

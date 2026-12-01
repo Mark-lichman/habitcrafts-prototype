@@ -39,6 +39,7 @@ export function render(params) {
           <p class="page-head__sub t-body">${l.items.length} words${sum.used ? ', ' + sum.used + ' of them in your goals' : ''}.</p>
         </div>
         <button class="${cls('chip', 'gl-studied', store.isStudied('words', l.n) && 'is-on')}" type="button" data-studied="words" data-n="${l.n}" aria-pressed="${store.isStudied('words', l.n) ? 'true' : 'false'}">${store.isStudied('words', l.n) ? 'Studied' : 'Not studied yet'}</button>
+        ${store.studiedNoteText('words', l.n) ? html`<p class="t-body-sm gl-studied__note" role="status">${store.studiedNoteText('words', l.n)}</p>` : ''}
       </header>
       <section class="card study-panel" aria-label="Words">
         <ul class="qt-rows">
@@ -59,8 +60,8 @@ export function render(params) {
 }
 
 export function mount(root) {
-  if (!root.__hcJpSheetBound) {
-    root.__hcJpSheetBound = true;
+  if (!root.__hcStudiedBound) {
+    root.__hcStudiedBound = true;
     on(root, 'click', '[data-studied]', (e, el) => store.toggleStudied(el.getAttribute('data-studied'), el.getAttribute('data-n')));
   }
   return function destroy() {};

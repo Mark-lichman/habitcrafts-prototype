@@ -77,7 +77,6 @@ function lifeArea(a) {
 export function render() {
   const quest = store.quests()[0];
   const others = store.otherGoals();
-  const areas = store.lifeAreas();
   return String(html`
     <div class="page page--study">
       <header class="page-head">
@@ -97,12 +96,7 @@ export function render() {
             </ul>
             <p class="t-body-sm t-muted">Only the main goal has a tree. The others grow from the same core skills.</p>
           </section>
-
-          ${areas.length ? html`
-            <section class="card study-panel" aria-labelledby="life-h">
-              <h2 id="life-h" class="t-label">Life areas</h2>
-              <ul class="gl-goals">${areas.map(lifeArea)}</ul>
-            </section>` : ''}
+          ${/* Life areas are deprecated (Mark, 11/30): they do not fit a study app. */ ''}
         </div>
 
         <aside class="study-split__rail">

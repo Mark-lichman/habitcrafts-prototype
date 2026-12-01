@@ -102,6 +102,7 @@ const ROUTES = [
   { path: '/study/goals',            load: () => import('./views/study-goals.js') },
   { path: '/study/quest/:id',        load: () => import('./views/study-quest.js') },
   { path: '/study/lesson',           load: () => import('./views/study-lesson.js') },
+  { path: '/study/lesson/:mode',     load: () => import('./views/study-lesson.js') },
   { path: '/study/jp/:n',            load: () => import('./views/study-jp-sheet.js') },
   { path: '/study/grammar/:n',       load: () => import('./views/study-grammar.js') },
   { path: '/study/goal/new',         load: () => import('./views/study-goal-new.js') },

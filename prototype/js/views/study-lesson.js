@@ -45,10 +45,14 @@ const FORMAT = {
 
 let session = null;
 
-function ensure() {
-  if (session) return session;
-  const l = store.goalLesson();
-  session = { cards: l.cards, at: 0, answers: l.cards.map(() => null), help: l.cards.map(() => null), peek: null, finished: !!store.goalLessonToday() };
+/* mode 'extra': practice after the daily lesson. It counts toward Learning,
+   with no surprise checks (store.goalLesson). */
+function ensure(mode) {
+  const extra = mode === 'extra';
+  if (session && session.extra === extra) return session;
+  const l = store.goalLesson(undefined, { extra });
+  session = { extra, cards: l.cards, at: 0, answers: l.cards.map(() => null), help: l.cards.map(() => null), peek: null,
+    finished: !extra && !!store.goalLessonToday(), record: null };
   return session;
 }
 
@@ -133,7 +137,11 @@ function card(s, c, i) {
       ${pic(c)}
       <h2 class="pcard__title gl-jp gl-teach__jp" lang="ja">${c.jp}</h2>
       <p class="pcard__body">${c.kind === 'pattern' ? 'Pattern' : 'Word'}: ${c.en}</p>
-      <div class="pcard__actions"><button class="btn btn--secondary" type="button" data-say="${c.jp}">${icon('play', 'icon--sm')} Hear it</button></div>
+      <div class="pcard__actions">
+        <button class="btn btn--secondary" type="button" data-say="${c.jp}">${icon('play', 'icon--sm')} Hear it</button>
+        <button class="${cls('btn', 'btn--secondary', 'gl-speak__btn', a.mic && 'is-on')}" type="button" data-mic aria-pressed="${a.mic ? 'true' : 'false'}">${icon('mic')} ${a.mic ? 'Listening…' : 'Speak'}</button>
+      </div>
+      ${a.mic ? html`<p class="t-body-sm t-muted gl-design-note">In the app, speech recognition hears you say it once. On a teach card it never grades: it only plays back what it heard.</p>` : ''}
       ${point ? html`<div class="gl-teach__point">${pointBody(point)}</div>` : ''}
       <p class="pcard__body t-muted">${info
         ? 'This one is in a lesson you have not marked as studied, so it is new.'
@@ -207,7 +215,7 @@ function card(s, c, i) {
   return html`
     <li class="${cls('pcard', 'pcard--gl')}" data-card="${i}" ${i > s.at ? 'hidden' : ''}>
       <div class="pcard__inner">
-        <p class="pcard__kicker t-label">${c.check ? 'Surprise check' : c.teach ? 'New, not on your sheets' : f.word} · ${c.kind === 'pattern' ? 'Pattern' : 'Word'}</p>
+        <p class="pcard__kicker t-label">${c.check ? 'Surprise check' : c.teach ? 'New, not on your sheets' : f.word} · ${c.kind === 'pattern' ? 'Pattern' : 'Word'}${c.skillId === store.SHEET_SKILL_ID && store.jpLessonOf(c) ? ' · from lesson ' + store.jpLessonOf(c).n : ''}</p>
         ${body}
       </div>
     </li>`;
@@ -221,6 +229,17 @@ function right(c, a) {
 
 function doneCard(s) {
   if (!s.finished) return '';
+  if (s.extra) {
+    const r = s.record;
+    return html`
+    <li class="pcard pcard--done" data-card="done">
+      <div class="pcard__inner">
+        <h2 class="pcard__title">Extra practice done. ${r ? r.right + ' of ' + r.cards + ' right.' : ''}</h2>
+        <p class="pcard__body">It counts toward Learning, like the daily lesson.</p>
+        <div class="pcard__actions"><a class="btn btn--primary" href="#/study">Back to Tonight</a></div>
+      </div>
+    </li>`;
+  }
   const l = store.goalLessonToday();
   const habit = store.studyHabit();
   return html`
@@ -235,11 +254,11 @@ function doneCard(s) {
     </li>`;
 }
 
-export function render() {
-  const s = ensure();
+export function render(params = {}) {
+  const s = ensure(params.mode);
   if (!s.cards.length && !s.finished) {
     return String(html`<div class="page"><div class="empty-state">
-      <p class="empty-state__title">Nothing to learn today</p>
+      <p class="empty-state__title">${s.extra ? 'Nothing more to practice today' : 'Nothing to learn today'}</p>
       <p class="empty-state__body t-body">Every word in your growing skills has left Learning. Add a small goal for more.</p>
       <a class="btn btn--primary" href="#/study/goals">Your goals</a></div></div>`);
   }
@@ -250,7 +269,7 @@ export function render() {
       <header class="player__bar">
         <a class="icon-btn" href="#/study" aria-label="Close the lesson">${icon('close')}</a>
         <div class="player__meta">
-          <p class="player__title t-label">Japanese · ${plural(total, 'card')}</p>
+          <p class="player__title t-label">Japanese · ${s.extra ? 'Extra practice · ' : ''}${plural(total, 'card')}</p>
           <div class="player__progress" role="progressbar" aria-label="Lesson progress"
                aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${shown}">
             ${s.cards.map((_, i) => html`<span class="${cls('player__seg', i < shown && 'is-on')}"></span>`)}
@@ -362,9 +381,9 @@ export function mount(root) {
       if (!session) return;
       if (session.at < session.cards.length - 1) { session.at += 1; router.refresh(); return; }
       session.finished = true;
-      store.finishGoalLesson(session.cards.map((c, i) => ({
+      session.record = store.finishGoalLesson(session.cards.map((c, i) => ({
         skillId: c.skillId, jp: c.jp, format: c.format, check: c.check, teach: !!c.teach, help: !!session.help[i], right: session.help[i] ? false : right(c, session.answers[i]),
-      })));
+      })), undefined, { extra: session.extra });
     });
   }
   return function destroy() { window.removeEventListener('hashchange', leave); };

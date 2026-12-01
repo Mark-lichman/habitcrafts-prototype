@@ -100,6 +100,13 @@ export function skillSheet(note) {
               <span class="qt-core__name">${c.label}</span>
               <span class="qt-core__num">Not started</span></span>
             <span class="t-body-sm t-muted">None of your current small goals need it.</span>
+          </li>` : c.sheets ? html`
+          <li class="qt-core">
+            <span class="qt-core__head"><span class="qt-dot qt-dot--${c.id}" aria-hidden="true"></span>
+              <span class="qt-core__name">${c.label}</span>
+              <span class="qt-core__num">${c.have} Mastered</span></span>
+            <span class="qt-bar" aria-hidden="true"><span class="qt-bar__fill qt-bar__fill--${c.id}" style="inline-size:${Math.min(100, Math.round((c.have / Math.max(1, c.next)) * 100))}%"></span></span>
+            <span class="t-body-sm t-muted">Studied: ${c.studied} of the ${c.next} ${c.unit} on your sheets</span>
           </li>` : html`
           <li class="qt-core">
             <span class="qt-core__head"><span class="qt-dot qt-dot--${c.id}" aria-hidden="true"></span>
@@ -109,7 +116,7 @@ export function skillSheet(note) {
             <span class="t-body-sm t-muted">Next: ${c.nextLabel}</span>
           </li>`)}
       </ul>
-      <p class="t-body-sm t-muted">1 point = 1 thing proven. A word counts the day it is Mastered. A can-do counts when you mark its skill done. Never minutes.${note ? ' ' + note : ''}</p>
+      <p class="t-body-sm t-muted">1 point = 1 thing proven. A word counts the day it is Mastered, not the day you study its lesson. A can-do counts when you mark its skill done. Never minutes.${store.jpCourse() ? ' More sheets raise the totals.' : ''}${note ? ' ' + note : ''}</p>
     </section>`;
 }
 

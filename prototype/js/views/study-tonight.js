@@ -193,7 +193,7 @@ function habitPanel(habit, deck) {
       <h2 id="habit-h" class="t-label">Your study habit</h2>
       <p class="study-habit__sentence">${cap(habit.prompt)}, around ${habit.time}, I do one short lesson.</p>
       <p class="t-body-sm t-muted">
-        ${streak ? 'Kept ' + plural(streak, 'night') + ' in a row.' : 'Not started yet. Tonight is the first.'}
+        ${studyNightsLine(streak)}
       </p>
       ${r ? html`
         <ul class="study-when" aria-label="Reminders: ${r.label}">
@@ -211,6 +211,16 @@ function habitPanel(habit, deck) {
         <a class="btn btn--ghost btn--sm" href="#/study/when">Change the time</a>
       </div>
     </section>`;
+}
+
+/* Study nights come from real study: finished lessons and skills marked
+   done, not only the habit's own marks (gap review 11/30, item 5). */
+function studyNightsLine(streak) {
+  if (streak) return 'Kept ' + plural(streak, 'night') + ' in a row.';
+  const nights = store.studyNights();
+  if (!nights.length) return 'Not started yet. Tonight is the first.';
+  const last = new Date(nights[nights.length - 1] + 'T12:00:00');
+  return plural(nights.length, 'study night') + ' so far. Last: ' + last.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '.';
 }
 
 function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Tonight'; }
@@ -259,30 +269,38 @@ function goalTonight(habit) {
   const done = store.goalLessonToday();
   const l = store.goalLesson(quest);
   if (!done && !l.cards.length) return null;
-  const practice = l.cards.filter((c) => !c.check && !c.teach && !(c.format === 'p' && l.cards.some((t) => t.teach && t.jp === c.jp)));
-  const words = practice.filter((c) => c.kind === 'word').length;
-  const pats = practice.filter((c) => c.kind === 'pattern').length;
-  const checks = l.cards.filter((c) => c.check).length;
+  /* One count, then its parts (gap review 11/30): "11 cards" first, so the
+     parts never read as a sum that does not match the lesson. */
   const parts = [];
-  if (words) parts.push(plural(words, 'word'));
-  if (pats) parts.push(plural(pats, 'pattern'));
-  if (l.fresh) parts.push(l.fresh + ' new');
-  if (checks) parts.push(plural(checks, 'surprise check'));
+  /* A new item takes 2 cards (teach, then try), so the parts add up to the count. */
+  if (l.fresh) parts.push(l.fresh + ' new (' + plural(l.fresh * 2, 'card') + ')');
+  if (l.practice) parts.push(l.practice + ' practice');
+  if (l.keep) parts.push(plural(l.keep, 'surprise check'));
+  const extras = store.extraLessonsToday();
+  const more = done ? store.goalLesson(quest, { extra: true }) : null;
   const hero = done ? html`
       <section class="hero study-hero" aria-labelledby="tonight-h">
         <p class="hero__label t-label">Tonight</p>
         <h2 id="tonight-h" class="study-hero__title">Done. Close the app.</h2>
-        <p class="hero__body t-body">${done.right} of ${done.cards} right. Nothing else is waiting here.</p>
+        <p class="hero__body t-body">${done.right} of ${done.cards} right. Nothing else is due today.</p>
         ${habit ? html`<p class="hero__body t-body-sm">Tomorrow: ${habit.prompt || 'your usual time'}, around ${habit.time}.</p>` : ''}
       </section>` : html`
       <section class="hero study-hero" aria-labelledby="tonight-h">
         <p class="hero__label t-label">Tonight · ${plural(l.minutes, 'minute')}, then you are done</p>
-        <h2 id="tonight-h" class="study-hero__title">Japanese: ${parts.join(', ')}</h2>
+        <h2 id="tonight-h" class="study-hero__title">Japanese: ${plural(l.cards.length, 'card')}</h2>
+        <p class="hero__body t-body">${parts.join(', ')}</p>
         <p class="hero__body t-body-sm">${habit
           ? html`${icon('clock', 'icon--sm')} ${habit.prompt || 'Tonight'}, around ${habit.time}`
           : 'You have not picked a time yet. Start now, or pick one after.'}</p>
         <a class="btn btn--gold study-hero__go" href="#/study/lesson">${icon('play', 'icon--sm')} Start, ${plural(l.minutes, 'min', '')}</a>
       </section>`;
+  const moreCard = more && more.cards.length ? html`
+        <section class="card study-panel gl-more" aria-labelledby="more-h">
+          <h2 id="more-h" class="t-label">Want more today?</h2>
+          <p class="t-body-sm t-muted">Extra practice counts toward Learning. Each word earns credit once per format per day, so it trains formats you have not done today. Surprise checks keep their own days.</p>
+          ${extras.length ? html`<p class="t-body-sm">${plural(extras.length, 'extra session')} today · ${extras.reduce((n, x) => n + x.right, 0)} of ${extras.reduce((n, x) => n + x.cards, 0)} right</p>` : ''}
+          <a class="btn btn--secondary btn--sm" href="#/study/lesson/extra">${icon('play', 'icon--sm')} Extra practice, ${plural(more.cards.length, 'card')}</a>
+        </section>` : '';
   return html`
     <div class="page page--study">
       <header class="page-head">
@@ -295,13 +313,14 @@ function goalTonight(habit) {
         <div class="study-split__main">
           ${hero}
           ${done ? movesPanel() : ''}
+          ${done ? moreCard : ''}
         </div>
         <aside class="study-split__rail">
           ${habitPanel(habit, null)}
           <section class="card study-panel" aria-labelledby="exam-h">
             <h2 id="exam-h" class="t-label">Have an exam?</h2>
-            <p class="t-body-sm t-muted">Bring the study sheet. It gets its own lessons and plan.</p>
-            <a class="btn btn--ghost btn--sm" href="#/study/new">Bring a study sheet</a>
+            <p class="t-body-sm t-muted">Make it a small goal with the exam date as its end. Its words join this same daily lesson.</p>
+            <a class="btn btn--ghost btn--sm" href="#/study/goal/new">New small goal</a>
           </section>
         </aside>
       </div>

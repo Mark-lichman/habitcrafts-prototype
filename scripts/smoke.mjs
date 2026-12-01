@@ -235,7 +235,10 @@ ok(store.skillStatus(advice) === 'growing', 'Ask for advice is growing: none of 
 ok(store.skillStatus(store.skillById('sk-family')) === 'locked', 'Family and grandkids is locked behind Ask for advice');
 ok(store.completeSkill('sk-food', {}) === null, 'a growing skill cannot be marked done');
 const wordsHave = store.coreSkills().find((c) => c.id === 'W').have;
-ok(wordsHave === 602, `Words counts only Mastered sheet words (${wordsHave})`);
+const wordsCore = store.coreSkills().find((c) => c.id === 'W');
+ok(wordsHave < 100 && wordsCore.sheets, `Words points count only Mastered words, never studied ones (${wordsHave})`);
+ok(wordsCore.next === new Set(store.jpCourse().lessons.flatMap((l) => l.items.map((i) => i[0].replace(/\[.*?\]/g, '').replace(/[〜~]/g, '').trim()))).size && wordsCore.studied > 500,
+   `the Words total is every word on the sheets, with studied apart (${wordsCore.studied} of ${wordsCore.next})`);
 const advise = store.skillItems(store.skillById('sk-advice')).find((i) => i.jp === '〜たらいいですか');
 ok(advise && !advise.isNew && store.sheetInfo(advise).kind === 'grammar' && store.sheetInfo(advise).lesson.n === 26,
    '〜たらいいですか is met: grammar lesson 26 is studied');
@@ -281,9 +284,36 @@ ok(res.cards === gLesson.cards.length - teach.length && res.taught === teach.len
 ok(teach.every((t) => store.skillItems(store.skillById(t.skillId)).find((i) => i.jp === t.jp).taught), 'a teach card marks the item taught');
 ok(gardenTicks() > ticksBefore, 'a right answer adds a tick to a Her garden word');
 const moves = store.goalLessonMoves();
-ok(moves && moves.skills.length === res.touched.length, 'the goal panel lists every skill the lesson touched');
+ok(moves && moves.skills.length === res.touched.filter((id) => id !== store.SHEET_SKILL_ID).length, 'the goal panel lists every goal skill the lesson touched');
 ok(moves.skills.reduce((n, m) => n + m.checks, 0) === gLesson.cards.filter((c) => c.check).length, 'passed surprise checks are counted');
 ok(store.finishGoalLesson([]) === res, 'a second finish on the same day changes nothing');
+ok(gLesson.cards.some((c) => c.skillId === store.SHEET_SKILL_ID), 'Practice includes studied words that no goal uses');
+ok(gLesson.cards.filter((c) => c.skillId === store.SHEET_SKILL_ID).length <= 8 && gLesson.cards.filter((c) => c.skillId !== store.SHEET_SKILL_ID && !c.check && !c.teach).length >= 1,
+   'goal items come first, studied words take a share');
+
+group('— Extra practice —');
+const more = store.goalLesson(undefined, { extra: true });
+ok(more.cards.length > 0, 'extra practice is open after the daily lesson');
+ok(more.cards.every((c) => !c.check), 'extra practice has no surprise checks');
+const earnedToday = (c) => (store.skillItems(store.skillById(c.skillId)).find((i) => i.jp === c.jp).credit || { f: [] }).f;
+ok(more.cards.filter((c) => !c.teach).every((c) => !earnedToday(c).includes(c.format)), 'extra practice trains only formats not earned today');
+const extraRes = store.finishGoalLesson(more.cards.map((c) => ({ skillId: c.skillId, jp: c.jp, format: c.format, check: false, teach: !!c.teach, right: c.teach ? null : true })), undefined, { extra: true });
+ok(extraRes.extra && store.extraLessonsToday().length === 1 && store.goalLessonToday() === res, 'an extra session is recorded apart from the daily lesson');
+const sameAgain = more.cards.find((c) => !c.teach && c.skillId !== store.SHEET_SKILL_ID);
+if (sameAgain) {
+  const k = sameAgain.skillId + '|' + sameAgain.jp;
+  const before = JSON.stringify(store.state.itemPractice[k].ticks);
+  store.finishGoalLesson([{ skillId: sameAgain.skillId, jp: sameAgain.jp, format: sameAgain.format, check: false, right: true }], undefined, { extra: true });
+  ok(JSON.stringify(store.state.itemPractice[k].ticks) === before, 'a format earns credit once per day, however many sessions');
+}
+ok(store.studyNights().length >= 3, 'study nights count lessons and skills marked done');
+
+group('— Studied notice —');
+store.toggleStudied('words', 12);
+ok(/goal word/.test(store.studiedNoteText('words', 12)) && /back to new/.test(store.studiedNoteText('words', 12)), 'unmarking lesson 12 says its goal words go back to new');
+store.toggleStudied('words', 12);
+ok(/new to practice/.test(store.studiedNoteText('words', 12)), 'marking it again says they move to practice');
+ok(store.studiedNoteText('words', 13) === '', 'the notice shows only on the lesson you changed');
 
 group('— "I did it" —');
 /* Move Ask for advice's items out of Learning, as later lessons would. */

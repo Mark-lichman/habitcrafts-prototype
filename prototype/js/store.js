@@ -1573,6 +1573,7 @@ export function questSkills(quest) {
 }
 
 export function skillById(id) {
+  if (id === SHEET_SKILL_ID) return sheetSkill();
   for (const q of Q()) {
     const s = questSkills(q).find((x) => x.id === id);
     if (s) return s;
@@ -1660,6 +1661,32 @@ export function onSheet(item) {
   return !!e && isStudied(e.kind, e.lesson.n);
 }
 
+/* STUDIED WORDS OUTSIDE THE GOALS (spec: Daily lesson). Words from studied
+   lessons that no goal uses still come back: Practice keeps a small share for
+   them, after goal items. They sit in one hidden skill, never shown as a goal.
+   Latest lesson first, so what you studied most recently comes back first. */
+export const SHEET_SKILL_ID = 'sk-sheets';
+let sheetSkillCache = null;
+let sheetSkillKey = null;
+export function sheetSkill() {
+  const c = jpCourse();
+  if (!c) return null;
+  const key = JSON.stringify(studied()) + '|' + Q().length + '|' + (state.addedSkills || []).length;
+  if (sheetSkillCache && sheetSkillKey === key && sheetSkillCache.course === c) return sheetSkillCache;
+  const used = new Set();
+  Q().forEach((q) => questSkills(q).forEach((s) => (s.items || []).forEach((i) => used.add(normKana(i.jp)))));
+  const items = [];
+  c.lessons.filter((l) => isStudied('words', l.n)).sort((a, b) => b.n - a.n).forEach((l) => l.items.forEach(([k, en]) => {
+    const nk = normKana(k);
+    if (!en || used.has(nk)) return;
+    used.add(nk);
+    items.push({ jp: k, en, kind: 'word', state: 'learning', ticks: { w: 0, s: 0, h: 0, p: 0 }, checks: 0, lesson: l.n });
+  }));
+  sheetSkillCache = { id: SHEET_SKILL_ID, title: 'From your lessons', items, virtual: true, course: c };
+  sheetSkillKey = key;
+  return sheetSkillCache;
+}
+
 /** A skill's items with the daily lesson's changes laid over the fixture. */
 export function skillItems(skill) {
   const over = state.itemPractice || {};
@@ -1741,7 +1768,24 @@ export function coreSkills() {
     });
     if (skillStatus(s) === 'done') add.C += 1;
   }));
-  return coreDefs().map((c) => Object.assign({}, c, { have: c.base + add[c.id] }));
+  /* With course sheets, Words and Grammar show two numbers (gap review 11/30):
+     Mastered (the points) out of everything on your sheets, and how much of
+     it sits in lessons you studied. More sheets raise the total. Studying a
+     lesson never adds a point: only a Mastered item does. */
+  const c = jpCourse();
+  if (!c) return coreDefs().map((d) => Object.assign({}, d, { have: d.base + add[d.id] }));
+  const sk = sheetSkill();
+  if (sk) skillItems(sk).forEach((i) => { if (i.state === 'mastered' && !seen.has(i.jp)) { seen.add(i.jp); add.W += 1; } });
+  const wordsAll = new Set();
+  const wordsStudied = new Set();
+  c.lessons.forEach((l) => l.items.forEach(([k]) => { wordsAll.add(normKana(k)); if (isStudied('words', l.n)) wordsStudied.add(normKana(k)); }));
+  const gAll = jpGrammar().reduce((n, g) => n + g.points.length, 0);
+  const gStudied = jpGrammar().filter((g) => isStudied('grammar', g.n)).reduce((n, g) => n + g.points.length, 0);
+  return coreDefs().map((d) => {
+    if (d.id === 'W') return Object.assign({}, d, { sheets: true, have: add.W, next: wordsAll.size, studied: wordsStudied.size, unit: 'words' });
+    if (d.id === 'G' && gAll) return Object.assign({}, d, { sheets: true, have: add.G, next: gAll, studied: gStudied, unit: 'patterns' });
+    return Object.assign({}, d, { have: d.base + add[d.id] });
+  });
 }
 
 export function coreLabel(id) {
@@ -1849,25 +1893,52 @@ function goalSnapshot(quest) {
   return out;
 }
 
-/** The format a Learning item trains next. */
+/* CREDIT ONCE PER FORMAT PER DAY (spec: Learning pathway). Extra practice
+   counts, but a format the item already earned today earns nothing more, so
+   extra practice picks a format the item has not earned today. */
+function creditedToday(item) {
+  return item.credit && item.credit.on === iso(today()) ? item.credit.f : [];
+}
+
+/** The format a Learning item trains next, or null when every open format earned credit today. */
 function nextFormat(item) {
   const t = item.ticks || { w: 0, s: 0, h: 0, p: 0 };
+  const skip = creditedToday(item);
   let best = null;
   FORMAT_ORDER.forEach((f) => {
     const left = NEED[f] - (t[f] || 0);
-    if (left > 0 && (!best || left > best.left)) best = { f, left };
+    if (left > 0 && !skip.includes(f) && (!best || left > best.left)) best = { f, left };
   });
-  return best ? best.f : 'p';
+  return best ? best.f : null;
 }
 
-/** The finished lesson for today, or null. */
+/** The finished daily lesson for today, or null. Extra practice is not it. */
 export function goalLessonToday() {
   const on = iso(today());
-  return (state.goalLessons || []).find((l) => l.on === on) || null;
+  return (state.goalLessons || []).find((l) => l.on === on && !l.extra) || null;
 }
 
-/** Tonight's cards. Empty when today's lesson is already done. */
-export function goalLesson(quest = Q()[0]) {
+/** Extra practice sessions finished today. */
+export function extraLessonsToday() {
+  const on = iso(today());
+  return (state.goalLessons || []).filter((l) => l.on === on && l.extra);
+}
+
+/** Nights with any study: a finished lesson or a skill marked done. */
+export function studyNights() {
+  const on = new Set((state.goalLessons || []).map((l) => l.on));
+  (state.skillChecks || []).forEach((c) => on.add(c.on));
+  Q().forEach((q) => questSkills(q).forEach((s) => { if (s.doneOn) on.add(s.doneOn); }));
+  return Array.from(on).sort();
+}
+
+const NEW_PER_DAY = 8;
+
+/** Tonight's cards. Empty when today's lesson is already done.
+    extra: a practice session after the daily lesson. It takes New and
+    Practice only. Surprise checks keep their own days. */
+export function goalLesson(quest = Q()[0], opts = {}) {
+  const extra = !!opts.extra;
   if (!quest) return { cards: [], minutes: 0 };
   const open = questSkills(quest)
     .filter((s) => ['growing', 'ready'].includes(skillStatus(s)))
@@ -1882,23 +1953,35 @@ export function goalLesson(quest = Q()[0]) {
      Order: New opens, Practice follows, Keep closes. */
   const SIZE = 10;
   const KEEP_MAX = 3;
-  const learningAll = pool.filter((x) => x.item.state === 'learning' && x.item.en);
+  const SHEET_SHARE = 2;
+  const sk = sheetSkill();
+  const sheetPool = sk ? skillItems(sk).map((i) => ({ skill: sk, item: i })) : [];
+  const learningAll = pool.filter((x) => x.item.state === 'learning' && x.item.en && nextFormat(x.item));
   const untaught = learningAll.filter((x) => x.item.isNew && !x.item.taught);
-  const waiting = pool.filter((x) => x.item.state === 'waiting')
+  const waiting = pool.concat(sheetPool).filter((x) => x.item.state === 'waiting')
     .sort((a, b) => (a.item.checks || 0) - (b.item.checks || 0));
   /* A Mastered item resurfaces on about 1 day in 3, from any skill of the goal. */
   const dayN = Math.floor(today().getTime() / 86400000);
   const mastered = [];
   questSkills(quest).forEach((s) => skillItems(s).forEach((i) => { if (i.state === 'mastered' && i.en) mastered.push({ skill: s, item: i }); }));
-  const resurface = dayN % 3 === 0 && mastered.length ? [mastered[dayN % mastered.length]] : [];
-  const keep = waiting.slice(0, KEEP_MAX - resurface.length).concat(resurface);
-  /* Keep comes first when space is short: a backlog of checks pauses New. */
+  sheetPool.forEach((x) => { if (x.item.state === 'mastered') mastered.push(x); });
+  const resurface = !extra && dayN % 3 === 0 && mastered.length ? [mastered[dayN % mastered.length]] : [];
+  const keep = extra ? [] : waiting.slice(0, KEEP_MAX - resurface.length).concat(resurface);
+  /* Keep comes first when space is short: a backlog of checks pauses New.
+     New stops for the day at NEW_PER_DAY, extra practice included. */
   const backlog = waiting.length > KEEP_MAX * 2;
-  const fresh = backlog ? [] : untaught.slice(0, 2);
-  const practicePool = learningAll.filter((x) => !x.item.isNew)
+  const taughtToday = (state.goalLessons || []).filter((l) => l.on === iso(today())).reduce((n, l) => n + (l.taught || 0), 0);
+  const fresh = backlog ? [] : untaught.slice(0, Math.max(0, Math.min(2, NEW_PER_DAY - taughtToday)));
+  const goalPractice = learningAll.filter((x) => !x.item.isNew)
     .concat(learningAll.filter((x) => x.item.isNew && x.item.taught));
-  const practice = practicePool.slice(0, SIZE - fresh.length - keep.length);
-  const all = pool.filter((x) => x.item.en);
+  /* Studied words outside the goals: a share of 2, more when goal items run short. */
+  const sheetPractice = sheetPool.filter((x) => x.item.state === 'learning' && nextFormat(x.item));
+  const slots = SIZE - fresh.length - keep.length;
+  let sheetTake = Math.min(SHEET_SHARE, sheetPractice.length);
+  const goalTake = Math.min(goalPractice.length, slots - sheetTake);
+  sheetTake = Math.min(sheetPractice.length, slots - goalTake);
+  const practice = goalPractice.slice(0, goalTake).concat(sheetPractice.slice(0, sheetTake));
+  const all = pool.concat(sheetPractice.slice(0, 40)).filter((x) => x.item.en);
   const base = (x) => ({ skillId: x.skill.id, jp: x.item.jp, en: x.item.en, kind: x.item.kind, check: false });
   const cards = []
     .concat(fresh.flatMap((x) => [Object.assign(base(x), { format: 't', teach: true }), Object.assign(base(x), { format: 'p' })]))
@@ -1916,7 +1999,7 @@ export function goalLesson(quest = Q()[0]) {
     c.options = opts.slice(shift).concat(opts.slice(0, shift));
     c.correct = c.options.indexOf(c[field]);
   });
-  return { cards, minutes: Math.max(5, Math.round(cards.length * 1.2)), fresh: fresh.length, practice: practice.length, keep: keep.length };
+  return { cards, minutes: Math.max(5, Math.round(cards.length * 1.2)), fresh: fresh.length, practice: practice.length, keep: keep.length, extra };
 }
 
 /** What today's lesson moved on the goal: per skill, before and after. */
@@ -1933,8 +2016,9 @@ export function goalLessonMoves(quest = Q()[0]) {
 /* --- mutation ------------------------------------------------------------ */
 
 /** Finish today's lesson. results: [{ skillId, jp, format, check, right }]. */
-export function finishGoalLesson(results, quest = Q()[0]) {
-  if (goalLessonToday()) return goalLessonToday();
+export function finishGoalLesson(results, quest = Q()[0], opts = {}) {
+  const extra = !!opts.extra;
+  if (!extra && goalLessonToday()) return goalLessonToday();
   if (!state.itemPractice) state.itemPractice = {};
   if (!state.goalLessons) state.goalLessons = [];
   const before = goalSnapshot(quest);
@@ -1964,15 +2048,18 @@ export function finishGoalLesson(results, quest = Q()[0]) {
       return;
     }
     if (item.state !== 'learning' || !r.right) return;
+    const earned = creditedToday(item);
+    if (earned.includes(r.format)) return;
     const ticks = Object.assign({ w: 0, s: 0, h: 0, p: 0 }, item.ticks);
     ticks[r.format] = Math.min(NEED[r.format], (ticks[r.format] || 0) + 1);
     const done = FORMAT_ORDER.every((f) => ticks[f] >= NEED[f]);
-    const keep = { taught: true };
+    const keep = { taught: true, credit: { on: iso(today()), f: earned.concat(r.format) } };
     state.itemPractice[key] = Object.assign(keep, done ? { state: 'waiting', ticks, checks: 0 } : { state: 'learning', ticks });
   });
   const scored = results.filter((r) => !r.teach);
   const l = {
-    on: iso(today()), before, cards: scored.length, right: scored.filter((r) => r.right).length,
+    on: iso(today()), extra, before, cards: scored.length, right: scored.filter((r) => r.right).length,
+    sheetCards: scored.filter((r) => r.skillId === SHEET_SKILL_ID).length,
     taught: results.filter((r) => r.teach).length,
     touched: Array.from(new Set(results.map((r) => r.skillId))),
     checksRight: results.filter((r) => r.check && r.right).reduce((m, r) => { m[r.skillId] = (m[r.skillId] || 0) + 1; return m; }, {}),
@@ -2001,14 +2088,41 @@ export function jpGrammar() { return accountData().jpGrammar || []; }
 export function grammarLesson(n) { return jpGrammar().find((g) => g.n === Number(n)) || null; }
 
 /** Mark a lesson as studied or not. kind: 'words' or 'grammar'. */
+/* What the last Studied toggle moved, so the page can say it out loud (gap
+   review 11/30, item 7). Not saved: it is a one-time notice. */
+let lastStudied = null;
+function newGoalItems() {
+  let n = 0;
+  Q().forEach((q) => questSkills(q).forEach((s) => skillItems(s).forEach((i) => { if (i.isNew) n += 1; })));
+  return n;
+}
+export function studiedNote(kind, n) {
+  return lastStudied && lastStudied.kind === kind && lastStudied.n === Number(n) ? lastStudied : null;
+}
 export function toggleStudied(kind, n) {
+  const before = newGoalItems();
   const base = studied() || { words: [], grammar: [] };
   const next = { words: (base.words || []).slice(), grammar: (base.grammar || []).slice() };
   const list = next[kind];
   const i = list.indexOf(Number(n));
   if (i >= 0) list.splice(i, 1); else list.push(Number(n));
   state.studied = next;
+  const after = newGoalItems();
+  const sheetWords = kind === 'words' ? (jpLesson(n) || { items: [] }).items.length : 0;
+  lastStudied = { kind, n: Number(n), on: i < 0, moved: Math.abs(before - after), toPractice: after < before, sheetWords };
   commit({ type: 'studied', kind, n });
+}
+
+/** The plain sentence for the last toggle on this lesson, or ''. */
+export function studiedNoteText(kind, n) {
+  const s = studiedNote(kind, n);
+  if (!s) return '';
+  const unit = kind === 'words' ? 'word' : 'pattern';
+  const goal = s.moved
+    ? (s.moved === 1 ? '1 goal ' + unit : s.moved + ' goal ' + unit + 's') + (s.toPractice ? ' move from new to practice.' : ' move back to new. Each gets a teach card first.')
+    : 'No goal items change.';
+  const rest = s.on && kind === 'words' ? ' Its other words join practice, a few at a time.' : '';
+  return goal + rest;
 }
 export function jpLesson(n) {
   const c = jpCourse();
