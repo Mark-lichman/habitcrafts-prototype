@@ -6579,3 +6579,8 @@ a.qt-tag { text-decoration: none; }
 .gl-type__kana { font-size: var(--fs-h3); min-block-size: 1.5em; margin: 0; color: var(--c-ink); }
 
 .gl-teach__point { display: flex; flex-direction: column; gap: var(--space-8); text-align: start; }
+
+.gl-speak { justify-content: center; }
+.gl-speak__btn { min-inline-size: 160px; justify-content: center; }
+.gl-speak__btn.is-on { outline: var(--stroke-focus) solid var(--c-border-focus); outline-offset: 3px; }
+.gl-design-note { border-inline-start: 3px solid var(--c-border); padding-inline-start: var(--space-8); margin: 0; }

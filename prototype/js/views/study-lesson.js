@@ -162,10 +162,14 @@ function card(s, c, i) {
       ${pic(c)}
       <h2 class="pcard__title">${f.ask(c)}</h2>
       <form class="gl-type" data-typeform>
-        <label class="field"><span class="field__label">Type it. Romaji turns into hiragana.</span>
+        <label class="field"><span class="field__label">Type it with the Japanese keyboard or in romaji.</span>
           <input class="input" name="answer" autocomplete="off" autocapitalize="off" spellcheck="false" lang="ja" data-typed value="${a.typed || ''}"></label>
         <button class="btn btn--primary" type="submit">Check</button>
       </form>
+      <div class="gl-help">
+        <button class="btn btn--secondary btn--sm" type="button" data-jpkb><span lang="ja" aria-hidden="true">あ</span> Japanese keyboard</button>
+      </div>
+      ${a.jpkb ? html`<p class="t-body-sm t-muted gl-design-note">In the app, this opens the phone's Japanese keyboard. Hiragana and katakana answers are checked. A kanji answer from the keyboard goes to "check it yourself", never a miss.</p>` : ''}
       <p class="gl-type__kana" lang="ja" data-kana>${a.typed ? toHiragana(a.typed) : ''}</p>
       ${a.retry ? html`<p class="pcard__verdict is-wrong" role="status">Not quite. One more try.</p>` : ''}
       ${helpRow(s, c, i, false)}
@@ -189,10 +193,15 @@ function card(s, c, i) {
             <button class="btn btn--secondary" type="button" data-grade="not">Not yet</button>
             <button class="btn btn--primary" type="button" data-grade="got">Got it</button>
           </div>`}` : html`
-        <p class="pcard__body t-muted">${c.format === 'w' ? 'On paper or on your keyboard. Then check.' : 'Out loud, before you look. Then check.'}</p>
+        <p class="pcard__body t-muted">${c.format === 's' ? 'Tap Speak and say it. The app listens and checks.' : 'Out loud, before you look. Then check.'}</p>
+        ${c.format === 's' ? html`
+          <div class="pcard__actions gl-speak">
+            <button class="${cls('btn', 'btn--primary', 'gl-speak__btn', a.mic && 'is-on')}" type="button" data-mic aria-pressed="${a.mic ? 'true' : 'false'}">${icon('mic')} ${a.mic ? 'Listening…' : 'Speak'}</button>
+          </div>
+          ${a.mic ? html`<p class="t-body-sm t-muted gl-design-note">In the app, speech recognition (it turns your voice into text) checks your answer: right, close or not yet. If it cannot check, you check it yourself, and it is never a miss. Here, use Show answer.</p>` : ''}` : ''}
         ${helpRow(s, c, i, false)}
         <div class="pcard__actions">
-          <button class="btn btn--primary" type="button" data-show>Show answer</button>
+          <button class="${cls('btn', c.format === 's' ? 'btn--ghost btn--sm' : 'btn--primary')}" type="button" data-show>Show answer</button>
         </div>`}`;
   }
   return html`
@@ -312,6 +321,20 @@ export function mount(root) {
         Object.assign(a, { shown: true, grade: 'not', typedWrong: true, retry: false });
       }
       session.answers[i] = a;
+      router.refresh();
+      requestAnimationFrame(() => { const inp = root.querySelector('[data-card="' + i + '"] [data-typed]'); if (inp) inp.focus(); });
+    });
+    /* Design stubs: the app has both. The prototype shows the buttons only. */
+    on(root, 'click', '[data-mic]', (e, el) => {
+      if (!session) return;
+      const i = idx(el);
+      session.answers[i] = Object.assign({}, session.answers[i], { mic: !(session.answers[i] || {}).mic });
+      router.refresh();
+    });
+    on(root, 'click', '[data-jpkb]', (e, el) => {
+      if (!session) return;
+      const i = idx(el);
+      session.answers[i] = Object.assign({}, session.answers[i], { jpkb: true });
       router.refresh();
       requestAnimationFrame(() => { const inp = root.querySelector('[data-card="' + i + '"] [data-typed]'); if (inp) inp.focus(); });
     });
