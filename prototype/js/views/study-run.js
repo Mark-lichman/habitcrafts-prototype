@@ -89,20 +89,27 @@ function full(g) { return store.FORMATS.every((f) => (g.t[f] || 0) >= store.TICK
 function grade(r, tr, right) {
   const it = itemOf(r, tr.key);
   const g = r.grow.get(tr.key);
+  /* note: a card under the verdict. gold = help was used, blue = right but
+     no tick for a rule reason. Both follow the Right board's variants. */
   if (!right) {
-    return { tone: 'bad', title: 'Not this time.', body: 'The answer: ' + rightText(tr, it) + '. No tick. ' + (r.inMisses ? 'Daily practice brings it back.' : 'It comes back in the misses round.'), miss: !r.inMisses };
+    return { tone: 'bad', body: 'No tick. ' + (r.inMisses ? 'Daily practice brings it back.' : 'It comes back in the misses round.'), miss: !r.inMisses };
   }
-  if (r.repeat) return { tone: 'neutral', title: 'Right.', body: 'This lesson is done, so a repeat grows nothing.' };
-  if (r.help) return { tone: 'neutral', title: 'Right, with help.', body: 'You opened help, so this try earns no tick.' };
+  if (r.repeat) return { tone: 'neutral', note: 'blue', lead: 'A repeat:', body: 'This lesson is done, so a repeat grows nothing. Daily practice grows it now.' };
+  if (r.help) return { tone: 'neutral', note: 'gold', lead: 'After help:', body: 'Nice recall. Help earns no tick, so try it without help next time.' };
   const f = tr.fmt;
   if (g.stage === 'seed') g.stage = 'leaves';
-  if ((g.t[f] || 0) >= store.TICKS_NEEDED[f]) return { tone: 'neutral', title: 'Right.', body: 'The ' + f + ' leaf is already full.' };
-  if (r.today.has(tr.key + '|' + f)) return { tone: 'neutral', title: 'Right.', body: f + ' already got its tick today. One tick per leaf per day.' };
+  if ((g.t[f] || 0) >= store.TICKS_NEEDED[f]) return { tone: 'neutral', note: 'blue', lead: 'Leaf full:', body: 'The ' + f + ' leaf is already full.' };
+  if (r.today.has(tr.key + '|' + f)) return { tone: 'neutral', note: 'blue', lead: 'Already today:', body: f + ' got its tick today. One tick per leaf per day.' };
   g.t[f] = (g.t[f] || 0) + 1;
   r.today.add(tr.key + '|' + f);
   let gain = it.jp + ' +1 ' + f + ' tick';
-  if (g.stage === 'leaves' && full(g)) { g.stage = 'bud'; gain += ', every leaf full: left Learning'; }
-  return { tone: 'good', title: 'Right.', body: r.inMisses ? 'Right with no help, in the misses round.' : 'Right with no help.', gain };
+  const left = g.stage === 'leaves' && full(g);
+  if (left) { g.stage = 'bud'; gain += ', every leaf full: left Learning'; }
+  return {
+    tone: 'good', gain, left,
+    tick: { f, n: Math.min(g.t[f], store.TICKS_NEEDED[f]), m: store.TICKS_NEEDED[f] },
+    body: r.inMisses ? 'Right with no help, in the misses round.' : '',
+  };
 }
 
 function plant(r, tr) {
@@ -163,12 +170,30 @@ function leafRow(g) {
   </ul>`;
 }
 
-function treePanel(r) {
-  const tr = r.end ? null : r.tries[r.at];
+/* Dots as the Target Design draws them: filled for a tick, an open ring for
+   none, and a halo on the tick this answer just earned. */
+function dotRow(n, m, fresh = -1) {
+  return Array.from({ length: m }, (_, i) => html`<i class="${cls('lt-dot', i < n && 'is-on', i === fresh && 'is-new')}"></i>`);
+}
+
+function skillStrip(g) {
+  const label = store.FORMATS.map((f) => f + ' ' + Math.min(g.t[f] || 0, store.TICKS_NEEDED[f]) + ' of ' + store.TICKS_NEEDED[f]).join(', ');
+  return html`<div class="lt-skills" role="img" aria-label="Progress toward Learning: ${label}">
+    ${store.FORMATS.map((f) => html`<span class="lt-skill">${f}<span class="lt-dots">${dotRow(Math.min(g.t[f] || 0, store.TICKS_NEEDED[f]), store.TICKS_NEEDED[f])}</span></span>`)}
+  </div>`;
+}
+
+function tickCount(r) {
   const growths = r.lesson.items.map((it) => r.grow.get(it.key));
-  const fill = Math.round(100 * store.tickFill(growths));
   const ticks = growths.reduce((a, g) => a + store.FORMATS.reduce((b, f) => b + Math.min(g.t[f] || 0, store.TICKS_NEEDED[f]), 0), 0);
   const need = growths.length * store.FORMATS.reduce((a, f) => a + store.TICKS_NEEDED[f], 0);
+  return { growths, ticks, need };
+}
+
+function treePanel(r) {
+  const tr = r.end ? null : r.tries[r.at];
+  const { growths, ticks, need } = tickCount(r);
+  const fill = Math.round(100 * store.tickFill(growths));
   /* While a try waits for an answer, the panel hides every item's kana and
      meaning, and the log too: they would hand over the answer. */
   const masked = !!(tr && tr.kind !== 'new' && !r.answer);
@@ -216,26 +241,29 @@ function treePanel(r) {
    ONE TRY
 -------------------------------------------------------------------------- */
 
+const CHECK_SVG = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg>`;
+const MISS_SVG = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M7 12h10"></path></svg>`;
+
 function helpBlock(r, tr, it) {
   if (tr.kind === 'new' || r.answer) return '';
-  const label = it.kind === 'pattern' ? 'Open the rule' : 'Look at the sheet';
+  const label = it.kind === 'pattern' ? 'Open the rule' : 'Look at the sheet · ' + r.lesson.label;
+  if (!r.help) return html`<div class="lt-links"><button class="lt-link" type="button" data-help>${label}</button></div>`;
   return html`
-    <div class="lt-help">
-      ${r.help ? html`<div class="lt-help__card" role="note">
-          ${it.kind === 'pattern' ? pointBody(it.point) : html`
-            ${it.image ? html`<img class="lt-pic lt-pic--sm" src="${it.image}" alt="">` : ''}
-            <p class="t-body"><span lang="ja">${it.jp}</span> = ${it.en}</p>`}
-          <p class="t-body-sm t-muted">You opened help, so this try earns no tick.</p>
-        </div>` : html`<button class="btn btn--ghost btn--sm" type="button" data-help>${label}</button>`}
+    <div class="lt-callout is-gold" role="note">
+      <p class="lt-callout__lead">${it.kind === 'pattern' ? 'The rule' : 'From your sheet'}</p>
+      ${it.kind === 'pattern' ? pointBody(it.point) : html`
+        ${it.image ? html`<img class="lt-pic lt-pic--sm" src="${it.image}" alt="">` : ''}
+        <p class="t-body"><span lang="ja">${it.jp}</span> = ${it.en}</p>`}
+      <p class="t-body-sm">Help is open, so this try earns no tick.</p>
     </div>`;
 }
 
 function options(r, tr) {
   const a = r.answer;
   return html`
-    <div class="${cls('pcard__options', tr.pictures && 'lt-pics')}" role="group" aria-label="Choose one">
+    <div class="${cls('lt-opts', tr.pictures && 'lt-pics')}" role="group" aria-label="Choose one">
       ${tr.options.map((o, k) => {
-        const state = cls('opt', a && k === tr.correct && 'is-right', a && k === a.picked && k !== tr.correct && 'is-wrong');
+        const state = cls('opt', 'lt-opt', a && k === tr.correct && 'is-right', a && k === a.picked && k !== tr.correct && 'is-wrong');
         if (tr.pictures) {
           return html`<button class="${state} lt-picopt" type="button" data-opt="${k}" ${a ? 'disabled' : ''} aria-label="Picture ${k + 1}${a ? ': ' + o.jp + ', ' + o.en : ''}">
             <img class="lt-pic" src="${o.image}" alt="">
@@ -256,94 +284,133 @@ function tiles(r, tr) {
     <div class="lt-tiles" role="group" aria-label="Tiles" lang="ja">
       ${tr.tiles.map((t, i) => html`<button class="${cls('lt-tile', used.has(i) && 'is-used')}" type="button" data-place="${i}" ${used.has(i) || r.answer ? 'disabled' : ''}>${t}</button>`)}
     </div>
-    ${r.answer ? '' : html`<div class="pcard__actions">
-      <button class="btn btn--ghost btn--sm" type="button" data-clear ${r.built.length ? '' : 'disabled'}>Clear</button>
+    ${r.answer ? '' : html`<div class="lt-row">
+      <button class="btn btn--secondary" type="button" data-clear ${r.built.length ? '' : 'disabled'}>Clear</button>
       <button class="btn btn--primary" type="button" data-check ${r.built.length ? '' : 'disabled'}>Check</button></div>`}`;
+}
+
+/* The grammar cue names the rule by its meaning only. Its Japanese form can
+   match a choice on a fill-the-key try, so the pill leaves it out. */
+function grammarPill(it) {
+  return it.kind === 'pattern' ? html`<span class="lt-gpill">Grammar · ${it.en}</span>` : '';
 }
 
 function tryBody(r, tr, it) {
   if (tr.kind === 'new') {
+    const src = it.image ? store.learnSheet(it.sheetId).source : '';
     return html`
       ${it.image ? html`<img class="lt-pic lt-pic--new" src="${it.image}" alt="">` : ''}
-      ${it.image ? html`<p class="t-body-sm t-muted">From your sheet${store.learnSheet(it.sheetId).source ? ' · ' + store.learnSheet(it.sheetId).source : ''}</p>` : ''}
-      <h2 class="${cls('pcard__title', it.image ? 'lt-new__jp' : 'lt-new__jp--big')}" lang="ja">${it.jp}</h2>
-      <p class="pcard__body">${it.kind === 'pattern' ? 'Pattern' : 'Word'}: ${it.en}</p>
-      <div class="pcard__actions"><button class="btn btn--secondary" type="button" data-say="${it.kind === 'pattern' ? it.point.examples[0].jp : it.jp}">${icon('play', 'icon--sm')} Hear it</button></div>
-      ${it.kind === 'pattern' ? html`<div class="gl-teach__point">${pointBody(it.point)}</div>` : ''}
-      <div class="pcard__actions"><button class="btn btn--primary" type="button" data-gotit>Got it</button></div>`;
+      <p class="lt-cue">${it.kind === 'pattern' ? 'A new pattern. Read it, then hear it.' : 'A new word. Hear it, then say it to yourself.'}</p>
+      <p class="lt-new__en">${it.en}</p>
+      <p class="${cls('lt-new__jp', !it.image && it.kind !== 'pattern' && 'is-big')}" lang="ja">${it.jp}</p>
+      ${it.kind === 'pattern' ? html`<div class="lt-panel">${pointBody(it.point)}</div>` : ''}
+      <div class="lt-row">
+        <button class="btn btn--secondary" type="button" data-say="${it.kind === 'pattern' ? it.point.examples[0].jp : it.jp}">${icon('play', 'icon--sm')} Hear it</button>
+        <button class="btn btn--primary" type="button" data-gotit>Got it</button>
+      </div>
+      ${src ? html`<p class="t-body-sm t-muted">Picture from your sheet · ${src}</p>` : ''}`;
   }
   if (tr.kind === 'pick') {
     return html`
-      <h2 class="pcard__title">What does this mean?</h2>
+      <h2 class="lt-title">What does this mean?</h2>
       <p class="lt-prompt" lang="ja">${tr.sentence || it.jp}</p>
-      ${helpBlock(r, tr, it)}${options(r, tr)}`;
+      ${options(r, tr)}${helpBlock(r, tr, it)}`;
   }
   if (tr.kind === 'hear') {
     return html`
-      <h2 class="pcard__title">${tr.pictures ? 'Tap the picture you hear' : 'Tap what you hear'}</h2>
-      <div class="pcard__actions"><button class="btn btn--secondary" type="button" data-say="${sayText(tr, it)}">${icon('play', 'icon--sm')} Play</button>
-        ${r.shown ? html`<span class="t-body-sm" lang="ja">${sayText(tr, it)}</span>` : html`<button class="btn btn--ghost btn--sm" type="button" data-showtext>No sound? Show the words</button>`}</div>
-      ${helpBlock(r, tr, it)}${options(r, tr)}`;
+      <h2 class="lt-title">${tr.pictures ? 'Tap the picture you hear.' : 'Tap what you hear.'}</h2>
+      <div class="lt-row lt-row--start">
+        <button class="lt-play" type="button" data-say="${sayText(tr, it)}" aria-label="Play again">${icon('play')}</button>
+        ${r.shown ? html`<span class="lt-heard" lang="ja">${sayText(tr, it)}</span>` : html`<button class="lt-link" type="button" data-showtext>No sound? Show the words</button>`}</div>
+      ${options(r, tr)}${helpBlock(r, tr, it)}`;
   }
   if (tr.kind === 'build') {
     return html`
-      <h2 class="pcard__title">${it.kind === 'pattern' ? 'Build the sentence' : 'Build the word'}</h2>
-      <p class="lt-prompt">${tr.en || it.en}</p>
-      ${helpBlock(r, tr, it)}${tiles(r, tr)}`;
+      <h2 class="lt-title">${it.kind === 'pattern' ? 'Build the sentence.' : 'Build the word.'}</h2>
+      ${grammarPill(it)}
+      <p class="lt-prompt lt-prompt--en">${tr.en || it.en}</p>
+      ${tiles(r, tr)}${helpBlock(r, tr, it)}`;
   }
   if (tr.kind === 'key') {
     return html`
-      <h2 class="pcard__title">Fill the key</h2>
-      <p class="lt-prompt" lang="ja">${tr.before} <span class="lt-gap">?</span></p>
+      <p class="lt-cue">Fill in the missing part</p>
+      ${grammarPill(it)}
+      <p class="lt-prompt" lang="ja">${tr.before} <span class="lt-gap" aria-label="blank">&#8203;</span></p>
       <p class="t-body-sm t-muted">${tr.en}</p>
-      ${helpBlock(r, tr, it)}${options(r, tr)}`;
+      ${options(r, tr)}${helpBlock(r, tr, it)}`;
   }
   /* say: the app scores the recording. Here the learner grades it. */
   return html`
-    <h2 class="pcard__title">Say it in Japanese</h2>
-    <p class="lt-prompt">${tr.en}</p>
-    ${helpBlock(r, tr, it)}
+    <h2 class="lt-title">Say it in Japanese.</h2>
+    ${grammarPill(it)}
+    <p class="lt-prompt lt-prompt--en">${tr.en}</p>
     ${r.shown ? html`
-      <div class="pcard__answer" role="status">
-        <p class="t-label t-muted">Answer</p>
-        <p class="pcard__body gl-jp" lang="ja">${tr.sentence}</p>
-      </div>
-      ${r.answer ? '' : html`<div class="pcard__grade" role="group" aria-label="Did you say it right without help?">
+      <section class="lt-panel" role="status">
+        <p class="lt-eyebrow">Answer</p>
+        <p class="lt-answer" lang="ja">${tr.sentence}</p>
+        <button class="lt-link" type="button" data-say="${tr.sentence}">Play the answer</button>
+      </section>
+      ${r.answer ? '' : html`<div class="lt-row" role="group" aria-label="Did you say it right without help?">
         <button class="btn btn--secondary" type="button" data-grade="not">Not yet</button>
         <button class="btn btn--primary" type="button" data-grade="got">Got it</button></div>`}` : html`
-      <p class="t-body-sm t-muted">In the app, the Azure score grades the recording. Here, say it out loud, then check.</p>
-      <div class="pcard__actions"><button class="btn btn--primary" type="button" data-showsay>Show the answer</button></div>`}`;
+      <div class="lt-row">
+        <button class="btn lt-btn--clay" type="button" data-showsay>${icon('play', 'icon--sm')} I said it. Show the answer</button></div>
+      <p class="t-body-sm t-muted">In the app, Azure scores your recording. Here, say it out loud first.</p>`}
+    ${helpBlock(r, tr, it)}`;
 }
 
-function verdict(r) {
+function verdict(r, tr, it) {
   const a = r.answer;
   if (!a) return '';
+  const v = a.v;
+  const right = v.tone !== 'bad';
   return html`
-    <section class="${cls('lt-verdict', 'is-' + a.v.tone)}" aria-live="polite">
-      <p class="lt-verdict__title">${a.v.title}</p>
-      <p class="t-body">${a.v.body}</p>
-      ${a.v.gain ? html`<p class="lt-gain" lang="ja">${a.v.gain}</p>` : ''}
-      <div class="pcard__actions"><button class="btn btn--primary" type="button" data-next>Continue</button></div>
-    </section>`;
+    <section class="${cls('lt-verdict', 'is-' + v.tone)}" aria-live="polite">
+      <div class="lt-verdict__mark" aria-hidden="true">${right ? CHECK_SVG : MISS_SVG}</div>
+      <p class="lt-verdict__title">${right ? html`<span lang="ja">正解!</span> Nice.` : 'Not this time.'}</p>
+      ${v.tick ? html`<p class="lt-verdict__tick">+1 toward Learning · ${v.tick.f}
+        <span class="lt-dots lt-dots--lg" role="img" aria-label="${v.tick.f}: ${v.tick.n} of ${v.tick.m}">${dotRow(v.tick.n, v.tick.m, v.tick.n - 1)}</span></p>` : ''}
+      ${v.left ? html`<p class="lt-verdict__up">Every leaf is full. <span lang="ja">${it.jp}</span> leaves Learning.</p>` : ''}
+      <p class="lt-verdict__line" lang="ja">${right ? '' : 'The answer: '}${rightText(tr, it)}</p>
+      ${v.body && !v.note ? html`<p class="t-body-sm">${v.body}</p>` : ''}
+      <button class="btn btn--primary btn--block" type="button" data-next>Next</button>
+    </section>
+    ${v.note ? html`<div class="${cls('lt-callout', 'is-' + v.note)}"><strong>${v.lead}</strong> ${v.body}</div>` : ''}`;
+}
+
+function gainKind(g) {
+  if (g.includes('left Learning')) return 'up';
+  if (g.includes('planted')) return 'plant';
+  return 'tick';
 }
 
 function endCard(r) {
-  const word = r.repeat ? 'Repeat done' : r.lesson.label + ' done';
+  const { ticks, need } = tickCount(r);
+  const pct = need ? Math.round(100 * ticks / need) : 0;
   return html`
     <div class="pcard__inner lt-end">
-      <p class="t-label t-muted">${r.lesson.label}${r.repeat ? ' · repeat' : ' · first run'}</p>
-      <h2 class="pcard__title">${word}</h2>
-      <h3 class="t-label">What grew</h3>
-      ${r.gains.length ? html`<ul class="lt-log__list">${r.gains.map((g) => html`<li class="t-body" lang="ja">${g}</li>`)}</ul>`
-        : html`<p class="t-body">Nothing grew this time.</p>`}
-      <p class="lt-note t-body-sm">${r.repeat
+      <p class="lt-eyebrow lt-eyebrow--sage">${r.repeat ? 'Repeat done' : 'Lesson done · first run'}</p>
+      <h1 class="lt-end__title">${r.lesson.label}: ${ticks} of ${need} ticks</h1>
+      <div class="lt-meter" role="progressbar" aria-label="Ticks in this lesson" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${ticks}"><span style="inline-size: ${pct}%"></span></div>
+      <p class="t-body">${need - ticks} to go before every leaf in this lesson is full.</p>
+      <ul class="lt-endlist">
+        ${r.gains.length ? [
+          ['plant', 'planted, Not met to Learning', 'item'],
+          ['tick', 'toward Learning', 'tick'],
+          ['up', 'left Learning, every leaf full', 'item'],
+        ].map(([k, what, unit]) => {
+          const n = r.gains.filter((g) => gainKind(g) === k || (k === 'tick' && gainKind(g) === 'up')).length;
+          return n ? html`<li><span class="${cls('lt-endlist__dot', 'is-' + k)}" aria-hidden="true"></span>${k === 'tick' ? '+' + plural(n, unit) : plural(n, unit)} ${what}</li>` : '';
+        }) : html`<li><span class="lt-endlist__dot is-none" aria-hidden="true"></span>Nothing grew this time.</li>`}
+      </ul>
+      ${r.gains.length ? html`<details class="lt-endmore"><summary>What grew, item by item</summary>
+        <ul class="lt-log__list">${r.gains.map((g) => html`<li class="t-body-sm" lang="ja">${g}</li>`)}</ul></details>` : ''}
+      <div class="lt-callout is-gold"><strong>${r.repeat ? 'A repeat.' : 'Next.'}</strong> ${r.repeat
         ? 'A repeat changes no tick and no check. Daily practice is where the tree grows next.'
-        : 'Most leaves need 3 ticks on 3 days, so daily practice fills them from tomorrow. Surprise checks happen only in practice.'}</p>
-      <p class="t-body-sm t-muted">This preview is static. Leaving the lesson drops these gains, and the lesson stays as it was. In the app, the first run's end is recorded.</p>
-      <div class="pcard__actions">
-        <a class="btn btn--secondary" href="#/study/tree">Your tree</a>
-        <a class="btn btn--primary" href="#/study">Back to Tonight</a>
-      </div>
+        : 'Most leaves need 3 ticks on 3 days, so daily practice fills them from tomorrow. Surprise checks happen only in practice.'}</div>
+      <p class="t-body-sm t-muted">This preview is static. Leaving the lesson drops these gains. In the app, the first run's end is recorded.</p>
+      <a class="btn btn--primary btn--block" href="#/study">Back to Tonight</a>
+      <a class="lt-link lt-link--center" href="#/study/tree">Your tree</a>
     </div>`;
 }
 
@@ -362,29 +429,28 @@ export function render(params = {}) {
   const mode = r.repeat ? 'Repeat' : r.inMisses && !r.end ? 'Misses round' : 'First run';
   return String(html`
     <div class="player lt-run" data-run>
-      <header class="player__bar">
-        <a class="icon-btn" href="#/study" aria-label="Close the lesson">${icon('close')}</a>
-        <div class="player__meta">
-          <p class="player__title t-label">${r.lesson.label} · ${mode}</p>
-          <div class="lt-bar" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${r.end ? total : r.at}">
-            <span class="lt-bar__fill" style="inline-size: ${pct}%"></span></div>
-        </div>
-        <span class="player__count t-label">${r.end ? 'Done' : (r.at + 1) + ' of ' + total}</span>
+      <header class="lt-top">
+        <a class="lt-top__back" href="#/study" aria-label="Close the lesson">${icon('chev-left')}</a>
+        <p class="lt-top__label">${r.lesson.label} · ${r.end ? 'Done' : (r.at + 1) + ' of ' + total}${mode === 'First run' ? '' : ' · ' + mode}</p>
+        <div class="lt-meter lt-meter--top" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${r.end ? total : r.at}">
+          <span style="inline-size: ${pct}%"></span></div>
         <button class="btn btn--secondary btn--sm lt-tree__open" type="button" data-tree-open>${icon('leaf', 'icon--sm')} Tree</button>
       </header>
       <div class="lt-run__body">
-        <section class="lt-run__session pcard pcard--gl">
+        <section class="lt-run__session pcard">
           ${r.end ? endCard(r) : html`
-            <div class="pcard__inner">
-              <p class="pcard__kicker t-label">${TRY_LABEL[tr.kind]}${tr.fmt ? ' · ' + tr.fmt + ' leaf' : ' · plants a seed'} · ${it.kind === 'pattern' ? 'Pattern' : 'Word'}</p>
+            <div class="pcard__inner lt-card">
+              <p class="lt-kicker">${TRY_LABEL[tr.kind]} · ${it.kind === 'pattern' ? 'Pattern' : 'Word'}${tr.fmt ? '' : ' · plants a seed'}</p>
+              ${skillStrip(r.grow.get(tr.key))}
               ${tryBody(r, tr, it)}
-              ${verdict(r)}
+              ${verdict(r, tr, it)}
             </div>`}
         </section>
         ${treePanel(r)}
       </div>
     </div>`);
 }
+
 
 function answer(r, right, extra) {
   const tr = r.tries[r.at];
@@ -449,6 +515,14 @@ export function mount(root) {
     on(root, 'click', '[data-next]', () => { const r = live(); if (!r) return; advance(r); router.refresh(); });
     on(root, 'click', '[data-tree-open]', () => { if (!run) return; run.treeOpen = true; router.refresh(); });
     on(root, 'click', '[data-tree-close]', () => { if (!run) return; run.treeOpen = false; router.refresh(); });
+  }
+  /* An answer brings its verdict into view, as the Right board fills the
+     screen. Reduced motion jumps instead of scrolling. */
+  if (run && run.answer && run.scrolledAt !== run.at + (run.inMisses ? 'm' : '')) {
+    run.scrolledAt = run.at + (run.inMisses ? 'm' : '');
+    const v = root.querySelector('.lt-verdict');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduce';
+    if (v) v.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
   }
   /* A hear try plays once when it appears. */
   if (run && !run.end && !run.answer && run.tries[run.at].kind === 'hear' && run.spokeAt !== run.at + (run.inMisses ? 'm' : '')) {
