@@ -50,8 +50,13 @@ import { coachProfile as coach } from './data-coach.js';
 import { STUDY_SHEETS, STUDY_PEOPLE, STUDY_CUES, STUDY_PLACES, STUDY_TIMES,
   CORE_SKILLS as DEFAULT_CORE_SKILLS, FEELING_WORDS } from './data-study.js';
 /* One account's own data, from the git-ignored prototype/local/accounts.js.
-   Missing file = no account data: the prototype still runs. */
-const ACCOUNTS = await import('../local/accounts.js').then((m) => m.ACCOUNTS || {}).catch(() => ({}));
+   Missing file = no account data: the prototype still runs. The file is
+   never deployed, so only a local server asks for it: a deployed page would
+   log a 404 on every load. */
+const LOCAL_HOST = typeof location === 'undefined' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const ACCOUNTS = LOCAL_HOST
+  ? await import('../local/accounts.js').then((m) => m.ACCOUNTS || {}).catch(() => ({}))
+  : {};
 
 /* --------------------------------------------------------------------------
    1. SEED + HYDRATE
