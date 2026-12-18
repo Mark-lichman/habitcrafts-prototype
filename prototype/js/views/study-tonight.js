@@ -276,6 +276,20 @@ function goalTonight(habit) {
   if (l.fresh) parts.push(l.fresh + ' new (' + plural(l.fresh * 2, 'card') + ')');
   if (l.practice) parts.push(l.practice + ' practice');
   if (l.keep) parts.push(plural(l.keep, 'surprise check'));
+  /* Daily practice beside one lesson (plan 2026-12-16, D11, board LTHome):
+     the oldest unfinished lesson, with Choose another. */
+  const next = store.homeLesson();
+  const lessonCard = next ? html`
+      <section class="card study-panel lt-home" aria-labelledby="lesson-h">
+        <h2 id="lesson-h" class="t-label">One lesson to grow</h2>
+        <p class="lt-home__title">${next.label}</p>
+        <p class="t-body-sm t-muted">${store.learnSheet(next.sheetId).title} · ${plural(next.items.length, next.kind === 'words' ? 'word' : 'pattern')} · about ${plural(next.minutes, 'min', '')} · not started</p>
+        <p class="t-body-sm t-muted">A lesson plants new items and fills Learning leaves. Daily practice runs the checks.</p>
+        <div class="study-panel__actions">
+          <a class="btn btn--primary btn--sm" href="#/study/run/${next.id}">${icon('play', 'icon--sm')} Start the lesson</a>
+          <a class="btn btn--ghost btn--sm" href="#/study/tree">Choose another</a>
+        </div>
+      </section>` : '';
   const extras = store.extraLessonsToday();
   const more = done ? store.goalLesson(quest, { extra: true }) : null;
   const hero = done ? html`
@@ -286,7 +300,7 @@ function goalTonight(habit) {
         ${habit ? html`<p class="hero__body t-body-sm">Tomorrow: ${habit.prompt || 'your usual time'}, around ${habit.time}.</p>` : ''}
       </section>` : html`
       <section class="hero study-hero" aria-labelledby="tonight-h">
-        <p class="hero__label t-label">Tonight · ${plural(l.minutes, 'minute')}, then you are done</p>
+        <p class="hero__label t-label">Daily practice · ${plural(l.minutes, 'minute')}, then you are done</p>
         <h2 id="tonight-h" class="study-hero__title">Japanese: ${plural(l.cards.length, 'card')}</h2>
         <p class="hero__body t-body">${parts.join(', ')}</p>
         <p class="hero__body t-body-sm">${habit
@@ -312,6 +326,7 @@ function goalTonight(habit) {
       <div class="study-split">
         <div class="study-split__main">
           ${hero}
+          ${lessonCard}
           ${done ? movesPanel() : ''}
           ${done ? moreCard : ''}
         </div>

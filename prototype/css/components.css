@@ -6606,3 +6606,135 @@ a.qt-tag { text-decoration: none; }
 .qt-roots > .t-body-sm { flex-basis: 100%; text-align: center; }
 .qt-tier { column-gap: 56px; row-gap: var(--space-16); }
 .qt-tier .qt-node { flex: 0 1 190px; }
+
+/* ==========================================================================
+   LESSONS AND THE LEARNING TREE (lt-*)                        added 2026-12-17
+   Owned by js/views/study-run.js and study-tree.js, plus the lesson card on
+   Tonight. A static preview of plan 2026-12-16. Semantic tokens only; both
+   themes come from the token layer. 840px is the contract's 3-pane switch.
+   ========================================================================== */
+.lt-run__body { flex: 1; min-block-size: 0; display: flex; }
+.lt-run__session.pcard { flex: 1; min-block-size: 0; min-inline-size: 0; align-items: flex-start; overflow-y: auto; padding: var(--space-24) var(--space-16) var(--space-48); }
+.lt-run__tree {
+  display: none;
+  position: fixed; inset: var(--space-48) 0 0; z-index: 3;
+  flex-direction: column; gap: var(--space-16);
+  padding: var(--space-16); overflow-y: auto;
+  background: var(--c-canvas-sunken);
+  border-start-start-radius: var(--radius-lg); border-start-end-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+.lt-run__tree.is-open { display: flex; }
+.lt-tree__head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-8); }
+.lt-tree__head h2 { margin: 0; }
+.lt-bar { block-size: 8px; border-radius: var(--radius-full); background: var(--c-ring-track); overflow: hidden; }
+.lt-bar__fill { display: block; block-size: 100%; background: var(--c-brand-600); border-radius: var(--radius-full); }
+@media (min-width: 840px) {
+  .lt-tree__open, .lt-tree__close { display: none; }
+  .lt-run__session.pcard { flex: 0 1 520px; border-inline-end: var(--stroke-hairline) solid var(--c-border); }
+  .lt-run__tree, .lt-run__tree.is-open {
+    display: flex; position: static; flex: 1; min-inline-size: 0;
+    border-radius: 0; box-shadow: none;
+  }
+}
+
+.lt-prompt { margin: 0; font-size: var(--fs-h3); line-height: var(--lh-h3); color: var(--c-ink-strong); }
+.lt-gap { display: inline-block; min-inline-size: 3em; padding-inline: var(--space-8); border-block-end: var(--stroke-control) dashed var(--c-brand-600); color: var(--c-brand-600); text-align: center; }
+.lt-new__jp { font-size: var(--fs-h1); line-height: var(--lh-h1); }
+.lt-new__jp--big { font-size: 56px; line-height: 1.2; }
+.lt-pic { display: block; inline-size: 100%; block-size: 96px; object-fit: contain; background: var(--c-surface); border-radius: var(--radius-sm); }
+.lt-pic--new { block-size: 200px; border: var(--stroke-hairline) solid var(--c-border); }
+.lt-pic--sm { block-size: 80px; inline-size: auto; }
+.lt-pics { display: grid; grid-template-columns: 1fr 1fr; }
+.lt-picopt { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: var(--space-8); text-align: center; }
+
+.lt-help { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-8); }
+.lt-help__card { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-12); border-radius: var(--radius-sm); background: var(--c-surface-tinted); border: var(--stroke-hairline) solid var(--c-border); }
+.lt-help__card p { margin: 0; }
+
+.lt-built { min-block-size: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); padding: var(--space-8); border-block-end: var(--stroke-control) solid var(--c-border-control); }
+.lt-tiles { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.lt-tile {
+  min-block-size: var(--target-min); min-inline-size: var(--target-min);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-sm); border: var(--stroke-control) solid var(--c-border-control);
+  background: var(--c-surface); color: var(--c-ink-strong);
+  font-size: var(--fs-body-lg); cursor: pointer;
+}
+.lt-tile.is-used { visibility: hidden; }
+.lt-tile.is-placed { border-color: var(--c-brand-600); }
+.lt-tile[disabled] { cursor: default; }
+
+.lt-verdict { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-16); border-radius: var(--radius-md); border: var(--stroke-control) solid var(--c-border); background: var(--c-surface-tinted); }
+.lt-verdict p { margin: 0; }
+.lt-verdict.is-good { background: var(--c-sage-100); border-color: var(--c-sage-600); }
+.lt-verdict.is-bad { background: var(--c-clay-surface); border-color: var(--c-clay-600); }
+.lt-verdict__title { font-weight: 600; font-size: var(--fs-h3); color: var(--c-ink-strong); }
+.lt-gain { align-self: flex-start; padding: var(--space-4) var(--space-12); border-radius: var(--radius-full); border: var(--stroke-control) solid var(--c-gold-500); background: var(--c-surface); font-weight: 600; color: var(--c-ink-strong); }
+.lt-note { padding: var(--space-12); border-radius: var(--radius-sm); background: var(--c-gold-surface); color: var(--c-ink); }
+.lt-end h3 { margin: 0; }
+
+/* The plant. Shape and fill carry the stage, never colour alone. */
+.lt-plant { inline-size: 48px; block-size: 48px; flex: none; }
+.lt-seed { fill: var(--c-clay-600); }
+.lt-stem { stroke: var(--c-sage-600); stroke-width: 2.5; stroke-linecap: round; fill: none; }
+.lt-leaf { fill: var(--c-surface); stroke: var(--c-ink-subtle); stroke-width: 1.5; }
+.lt-leaf.is-part { fill: var(--c-sage-300); stroke: var(--c-sage-600); }
+.lt-leaf.is-full { fill: var(--c-sage-600); stroke: var(--c-sage-700); }
+.lt-bud { fill: var(--c-gold-500); }
+.lt-petal { fill: var(--c-surface); stroke: var(--c-clay-600); stroke-width: 1.2; }
+.lt-petal.is-on { fill: var(--c-clay-surface); }
+.lt-ground { stroke: var(--c-ink-subtle); stroke-width: 1.5; stroke-dasharray: 2 3; }
+
+.lt-chip { display: inline-flex; align-items: center; align-self: flex-start; padding: 2px var(--space-8); border-radius: var(--radius-full); font-size: var(--fs-caption); font-weight: 600; white-space: nowrap; border: 1.5px solid transparent; color: var(--c-ink-strong); }
+.lt-chip--seed { border-style: dashed; border-color: var(--c-ink-subtle); background: var(--c-canvas-sunken); color: var(--c-ink-muted); }
+.lt-chip--leaves { border-color: var(--c-sage-600); background: var(--c-sage-100); }
+.lt-chip--bud { border-color: var(--c-gold-500); background: var(--c-surface); }
+.lt-chip--petals { border-color: var(--c-clay-600); background: var(--c-clay-surface); }
+.lt-chip--blossom { background: var(--c-brand-600); color: var(--c-on-brand); }
+
+.lt-items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-12); }
+.lt-item { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-12); border-radius: var(--radius-md); background: var(--c-surface-raised); border: var(--stroke-hairline) solid var(--c-border); }
+.lt-item.is-now { border: var(--stroke-focus) solid var(--c-brand-600); }
+.lt-item.is-flash { border: var(--stroke-focus) solid var(--c-gold-500); }
+.lt-item__top { display: flex; gap: var(--space-8); align-items: flex-start; }
+.lt-item__text { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; }
+.lt-item__jp { font-size: var(--fs-h3); line-height: var(--lh-h3); color: var(--c-ink-strong); overflow-wrap: anywhere; }
+.lt-item__now { margin: 0; font-weight: 600; color: var(--c-brand-600); }
+.lt-leaves { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.lt-leafpill { display: flex; justify-content: space-between; gap: var(--space-4); padding: 2px var(--space-8); border-radius: var(--radius-full); font-size: var(--fs-caption); border: 1.5px dashed var(--c-ink-subtle); color: var(--c-ink-muted); }
+.lt-leafpill.is-part { border-style: solid; border-color: var(--c-sage-600); color: var(--c-ink-strong); }
+.lt-leafpill.is-full { border-style: solid; border-color: var(--c-brand-600); background: var(--c-brand-600); color: var(--c-on-brand); }
+
+.lt-log { display: flex; flex-direction: column; gap: var(--space-8); }
+.lt-log h3 { margin: 0; }
+.lt-log__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.lt-log__list li { padding-block: var(--space-4); border-block-start: var(--stroke-hairline) solid var(--c-border); }
+
+/* Pills fill by a percentage the view sets as --fill. */
+.lt-pillrow { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-12); margin: 0; }
+.lt-branch { display: flex; flex-direction: column; gap: var(--space-8); }
+.lt-branch p { margin: 0; }
+.lt-pill {
+  display: inline-flex; align-items: center; gap: var(--space-4);
+  min-block-size: 36px; padding: 0 var(--space-12);
+  border-radius: var(--radius-full); border: 1.5px solid var(--c-sage-600);
+  background: linear-gradient(90deg, var(--c-sage-300) var(--fill, 0%), var(--c-surface) var(--fill, 0%));
+  color: var(--c-ink-strong); font-size: var(--fs-body-sm); font-weight: 600; white-space: nowrap;
+}
+.lt-pill--link { min-block-size: var(--target-min); text-decoration: none; }
+.lt-pill--link:hover { border-color: var(--c-brand-600); }
+.lt-pill--link:focus-visible { outline: var(--stroke-focus) solid var(--c-border-focus); outline-offset: 2px; }
+.lt-pill.is-next { border: var(--stroke-focus) solid var(--c-gold-500); }
+.lt-pill.is-gap { border-style: dashed; border-color: var(--c-ink-subtle); background: var(--c-canvas-sunken); color: var(--c-ink-muted); }
+.lt-pills { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.lt-branches { list-style: none; margin: 0 0 var(--space-24); padding: 0; display: flex; flex-direction: column; gap: var(--space-12); }
+.lt-branchcard { display: flex; flex-direction: column; gap: var(--space-12); padding: var(--space-16); }
+.lt-branchcard.is-open { border-color: var(--c-gold-500); }
+.lt-branchcard__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-8); }
+.lt-branchcard__title { font-weight: 600; color: var(--c-ink-strong); }
+.lt-group { margin: var(--space-24) 0 var(--space-12); }
+.lt-garden { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-12); }
+.lt-garden li { display: flex; align-items: center; gap: var(--space-4); }
+.lt-home { border: var(--stroke-focus) solid var(--c-gold-500); }
+.lt-home__title { margin: 0; font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 600; color: var(--c-ink-strong); }

@@ -108,6 +108,10 @@ const ROUTES = [
   { path: '/study/goal/new',         load: () => import('./views/study-goal-new.js') },
   { path: '/study/skill/:id',        load: () => import('./views/study-skill.js') },
   { path: '/study/did/:id',          load: () => import('./views/study-did.js') },
+  /* Lessons and the learning tree (2026-12-17): a static preview of the
+     HabitCrafts plan docs/plans/2026-12-16-lessons-and-learning-tree.md */
+  { path: '/study/tree',             load: () => import('./views/study-tree.js') },
+  { path: '/study/run/:id',          load: () => import('./views/study-run.js') },
 ];
 
 /* The fallback when the URL names no route. It is CONFIGURATION, not a

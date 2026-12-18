@@ -2150,3 +2150,301 @@ export function jpLessonSummary(lesson) {
   const used = lesson.items.filter(([kana, en]) => jpGoalUses(kana, en).length).length;
   return { words: lesson.items.length, used };
 }
+
+/* ==========================================================================
+   LESSONS AND THE LEARNING TREE                               added 2026-12-17
+
+   A preview of the HabitCrafts plan docs/plans/2026-12-16-lessons-and-
+   learning-tree.md, run on this account's own sheets:
+     · each sheet is cut into short lessons, in sheet order, aimed at the
+       10 to 15 minute guideline (D2), never split mid-pattern
+     · each item has a tree stage: seed (Not met), leaves (Learning), bud
+       (left Learning), petals (checks), blossom (Mastered) (D6)
+     · home suggests the oldest unfinished lesson (D11)
+
+   STATIC ON PURPOSE. Everything here is a selector. A lesson session keeps
+   its answers in the view's module state (views/study-run.js), so finishing
+   a lesson writes nothing: the tree, the lessons and home stay as they were.
+   A lesson on a sheet marked studied counts as done. The rest are unfinished.
+
+   Stages come from this account's goal items where a goal uses the item, and
+   otherwise from the studied marks: a studied item is in Learning with no
+   ticks on record here, and an item on an unstudied sheet is a seed.
+   ========================================================================== */
+
+/* The plan names these constants. The values are this preview's. */
+export const LESSON_TARGET_MIN = 12.5;   /* kLessonTargetMinutes: a guideline, not a rule */
+export const TRY_SECONDS = 20;           /* assumption A3 */
+export const NEW_CARD_SECONDS = 15;
+export const FORMATS = ['Pick', 'Hear', 'Write', 'Say'];
+export const TICKS_NEEDED = { Pick: 1, Hear: 3, Write: 3, Say: 3 };   /* kFormatCreditsNeeded */
+export const STAGES = ['seed', 'leaves', 'bud', 'petals', 'blossom'];
+
+const WORD_TRIES = ['pick', 'hear', 'build'];
+const PATTERN_TRIES = ['pick', 'build', 'key', 'hear', 'say'];
+const TRY_FORMAT = { pick: 'Pick', hear: 'Hear', build: 'Write', key: 'Write', say: 'Say' };
+
+function itemSeconds(it) {
+  return NEW_CARD_SECONDS + (it.kind === 'pattern' ? PATTERN_TRIES : WORD_TRIES).length * TRY_SECONDS;
+}
+
+/* A goal item's growth, from the fixture's state, ticks and checks. */
+function growthOfGoalItem(i) {
+  const t = i.ticks || {};
+  const ticks = { Pick: t.p || 0, Hear: t.h || 0, Write: t.w || 0, Say: t.s || 0 };
+  const checks = i.checks || 0;
+  if (i.state === 'mastered') return { stage: 'blossom', t: Object.assign({}, TICKS_NEEDED), checks: 3, goal: true };
+  if (i.state === 'waiting') return { stage: checks ? 'petals' : 'bud', t: Object.assign({}, TICKS_NEEDED), checks, goal: true };
+  return { stage: 'leaves', t: ticks, checks: 0, goal: true };
+}
+
+let ltCache = null;
+let ltKey = null;
+function ltData() {
+  const c = jpCourse();
+  const g = jpGrammar();
+  const key = JSON.stringify(studied()) + '|' + Object.keys(state.itemPractice || {}).length + '|' + Q().length + '|' + (state.addedSkills || []).length;
+  if (ltCache && ltKey === key && ltCache.c === c && ltCache.g === g) return ltCache;
+
+  /* Goal items that are met, keyed by hiragana (words) or grammar point id. */
+  const goalWords = new Map();
+  const goalPoints = new Map();
+  Q().forEach((q) => questSkills(q).forEach((s) => skillItems(s).forEach((i) => {
+    if (i.isNew) return;
+    if (i.kind === 'pattern') {
+      const e = grammarEntry(i);
+      if (e && !goalPoints.has(e.point.id)) goalPoints.set(e.point.id, i);
+    } else {
+      const k = normKana(i.jp);
+      if (!goalWords.has(k)) goalWords.set(k, []);
+      goalWords.get(k).push(i);
+    }
+  })));
+
+  const growth = new Map();
+  const sheets = [];
+  (c ? c.lessons : []).forEach((l) => {
+    const on = isStudied('words', l.n);
+    const items = l.items.map(([jp, en, image], idx) => {
+      const it = { key: 'w' + l.n + '-' + idx, kind: 'word', jp, en, image: image || null, sheetId: 'w' + l.n };
+      const gi = (goalWords.get(normKana(jp)) || []).find((x) => sameMeaning(x.en, en));
+      growth.set(it.key, gi ? growthOfGoalItem(gi) : { stage: on ? 'leaves' : 'seed', t: { Pick: 0, Hear: 0, Write: 0, Say: 0 }, checks: 0, goal: false });
+      return it;
+    });
+    sheets.push({ id: 'w' + l.n, kind: 'words', n: l.n, title: 'Words, lesson ' + l.n, source: l.source || '', studied: on, items });
+  });
+  g.forEach((gl) => {
+    const on = isStudied('grammar', gl.n);
+    const items = (gl.points || []).filter((p) => (p.examples || []).length).map((p) => {
+      const it = { key: p.id, kind: 'pattern', jp: p.pattern, en: p.goal, point: p, sheetId: 'g' + gl.n };
+      const gi = goalPoints.get(p.id);
+      growth.set(it.key, gi ? growthOfGoalItem(gi) : { stage: on ? 'leaves' : 'seed', t: { Pick: 0, Hear: 0, Write: 0, Say: 0 }, checks: 0, goal: false });
+      return it;
+    });
+    if (items.length) sheets.push({ id: 'g' + gl.n, kind: 'grammar', n: gl.n, title: 'Grammar ' + gl.n + ': ' + gl.title, source: '', studied: on, items });
+  });
+  sheets.sort((a, b) => a.n - b.n || (a.kind === 'words' ? -1 : 1));
+
+  /* THE CUT (D2). The number of lessons is the sheet's time over the target,
+     rounded. Items stay in sheet order, and a pattern is one item, so a cut
+     never falls inside a pattern. A short last lesson stands. */
+  const lessons = [];
+  sheets.forEach((sh) => {
+    const secs = sh.items.map(itemSeconds);
+    const total = secs.reduce((a, b) => a + b, 0);
+    const n = Math.max(1, Math.round(total / (LESSON_TARGET_MIN * 60)));
+    const per = total / n;
+    const parts = [[]];
+    let acc = 0;
+    sh.items.forEach((it, i) => {
+      const cur = parts[parts.length - 1];
+      if (cur.length && parts.length < n && acc + secs[i] / 2 > per * parts.length) parts.push([]);
+      parts[parts.length - 1].push(it);
+      acc += secs[i];
+    });
+    sh.lessons = parts.map((items, i) => {
+      const letter = parts.length > 1 ? 'abcdefgh'.charAt(i) : '';
+      const seconds = items.reduce((a, it) => a + itemSeconds(it), 0);
+      const l = {
+        id: sh.id + (letter || 'a'), sheetId: sh.id, kind: sh.kind, n: sh.n,
+        label: (sh.kind === 'words' ? 'Lesson ' : 'Grammar ') + sh.n + letter,
+        items, minutes: Math.max(1, Math.round(seconds / 60)), done: sh.studied,
+      };
+      lessons.push(l);
+      return l;
+    });
+  });
+
+  ltCache = { c, g, sheets, lessons, growth };
+  ltKey = key;
+  return ltCache;
+}
+
+/** Every sheet, lowest number first, each with its lessons. */
+export function learnSheets() { return ltData().sheets; }
+export function learnSheet(id) { return ltData().sheets.find((s) => s.id === id) || null; }
+/** Every lesson, in sheet order. */
+export function learnLessons() { return ltData().lessons; }
+export function learnLesson(id) { return ltData().lessons.find((l) => l.id === id) || null; }
+/** The item's growth before any session: { stage, t, checks, goal }. */
+export function itemGrowth(item) { return ltData().growth.get(item.key) || { stage: 'seed', t: { Pick: 0, Hear: 0, Write: 0, Say: 0 }, checks: 0, goal: false }; }
+
+/** Home's one lesson (D11): the oldest unfinished lesson, or null. */
+export function homeLesson() { return ltData().lessons.find((l) => !l.done) || null; }
+
+/** A lesson pill's fill (D5): its items' ticks over the ticks Learning needs. */
+export function tickFill(growths) {
+  const need = FORMATS.reduce((a, f) => a + TICKS_NEEDED[f], 0);
+  if (!growths.length) return 0;
+  const have = growths.reduce((a, g) => a + FORMATS.reduce((b, f) => b + Math.min(g.t[f] || 0, TICKS_NEEDED[f]), 0), 0);
+  return have / (need * growths.length);
+}
+
+/** How many sheet items sit at each stage. */
+export function gardenCounts() {
+  const out = { seed: 0, leaves: 0, bud: 0, petals: 0, blossom: 0 };
+  ltData().growth.forEach((g) => { out[g.stage] += 1; });
+  return out;
+}
+
+/** The goal's skills as branches: past-Learning fill, and a gap for a skill
+    with no items yet (no sheet feeds it). */
+export function goalBranches() {
+  const q = Q()[0];
+  if (!q) return null;
+  return {
+    quest: q,
+    skills: questSkills(q).map((s) => {
+      const p = skillProgress(s);
+      return { id: s.id, title: s.title, total: p.total, past: p.total - p.learning, gap: !p.total, done: skillStatus(s) === 'done' };
+    }),
+  };
+}
+
+/* THE TRIES (D7). Built once per lesson, the same every time: a seeded
+   shuffle keyed on the lesson, so a re-render never moves a choice. */
+function seeded(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return function () {
+    h += 0x6D2B79F5;
+    let t = h;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shuffle(list, rnd) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function choicesFrom(right, pool, rnd, n = 4) {
+  const others = shuffle(Array.from(new Set(pool.filter((x) => x && x !== right))), rnd).slice(0, n - 1);
+  const opts = shuffle([right].concat(others), rnd);
+  return { options: opts, correct: opts.indexOf(right) };
+}
+function phrases(jp) { return String(jp).split(/[\s　]+/).filter(Boolean); }
+
+/* A word's type, guessed from its kana, so wrong choices match the answer's
+   type and the odd one out never gives it away. A sheet carries no word
+   type yet, so this guess stands in: ます is a verb, a final い is mostly an
+   い adjective, and the rest is other. */
+function wordType(it) {
+  const jp = String(it.jp).trim();
+  if (/ます$/.test(jp)) return 'verb';
+  if (/い$/.test(jp)) return 'i';
+  return 'other';
+}
+/* Three wrong choices, drawn in tiers: same type in this lesson, same type
+   elsewhere in the sheet, then any type in the lesson, then the sheet. So
+   words met in this lesson come first, and the type matches when it can.
+   An item with the same kana or the same meaning is never a wrong choice. */
+function wrongChoices(it, lesson, sheet, rnd, keep = () => true) {
+  const t = wordType(it);
+  const ok = (x) => keep(x) && x.key !== it.key && x.jp !== it.jp && x.en !== it.en;
+  const same = (x) => wordType(x) === t;
+  const tiers = [lesson.items.filter(same), sheet.items.filter(same),
+    lesson.items.filter((x) => !same(x)), sheet.items.filter((x) => !same(x))];
+  const seen = new Set();
+  const out = [];
+  tiers.forEach((list) => shuffle(list.filter(ok), rnd).forEach((x) => {
+    if (out.length >= 3 || seen.has(x.key) || seen.has('en:' + x.en)) return;
+    seen.add(x.key); seen.add('en:' + x.en); out.push(x);
+  }));
+  return out;
+}
+
+function wordTry(kind, it, lesson, sheet, rnd) {
+  const pool = wrongChoices(it, lesson, sheet, rnd);
+  const base = { kind, key: it.key, fmt: TRY_FORMAT[kind] };
+  if (kind === 'pick') return Object.assign(base, choicesFrom(it.en, pool.map((x) => x.en), rnd));
+  if (kind === 'hear') {
+    const withPic = wrongChoices(it, lesson, sheet, rnd, (x) => !!x.image);
+    if (it.image && withPic.length >= 3) {
+      const c = choicesFrom(it.key, withPic.map((x) => x.key), rnd);
+      const byKey = new Map(sheet.items.map((x) => [x.key, x]));
+      return Object.assign(base, { pictures: true, options: c.options.map((k) => byKey.get(k)), correct: c.correct });
+    }
+    return Object.assign(base, choicesFrom(it.en, pool.map((x) => x.en), rnd));
+  }
+  /* build: the word's own characters, plus one from another word. */
+  const chars = Array.from(it.jp);
+  const spare = shuffle(pool.flatMap((x) => Array.from(x.jp)).filter((ch) => !chars.includes(ch)), rnd)[0];
+  return Object.assign(base, { tiles: shuffle(spare ? chars.concat([spare]) : chars, rnd), answer: chars.join(''), joiner: '' });
+}
+
+function patternTry(kind, it, lesson, rnd) {
+  const ex = it.point.examples;
+  const e1 = ex[0];
+  const e2 = ex[1] || ex[0];
+  const others = jpGrammar().flatMap((g) => g.points || []).filter((p) => p.id !== it.key);
+  const near = lesson.items.filter((x) => x.key !== it.key).map((x) => x.point).concat(others);
+  const base = { kind, key: it.key, fmt: TRY_FORMAT[kind] };
+  if (kind === 'pick') return Object.assign(base, { sentence: e1.jp }, choicesFrom(e1.en, near.flatMap((p) => (p.examples || []).map((e) => e.en)), rnd));
+  if (kind === 'hear') return Object.assign(base, { sentence: e2.jp }, choicesFrom(e2.en, near.flatMap((p) => (p.examples || []).map((e) => e.en)), rnd));
+  if (kind === 'say') return Object.assign(base, { sentence: e1.jp, en: e1.en });
+  if (kind === 'build') {
+    const ph = phrases(e1.jp);
+    return Object.assign(base, { en: e1.en, tiles: shuffle(ph, rnd), answer: ph.join(' '), joiner: ' ' });
+  }
+  /* key: the last phrase of an example is blanked. The wrong choices are other
+     keys of the same lesson first (round 3 note 2). */
+  const ph = phrases(e2.jp);
+  const k = ph[ph.length - 1];
+  const pool = near.map((p) => { const q = phrases(((p.examples || [])[1] || (p.examples || [])[0] || {}).jp || ''); return q[q.length - 1]; });
+  return Object.assign(base, { before: ph.slice(0, -1).join(' '), en: e2.en }, choicesFrom(k, pool, rnd));
+}
+
+/** A lesson's tries, in order. New cards earn nothing; the rest earn a tick. */
+export function lessonTries(id) {
+  const lesson = learnLesson(id);
+  if (!lesson) return [];
+  const sheet = learnSheet(lesson.sheetId);
+  const rnd = seeded(id);
+  const out = [];
+  if (lesson.kind === 'grammar') {
+    lesson.items.forEach((it) => {
+      out.push({ kind: 'new', key: it.key, fmt: null });
+      PATTERN_TRIES.forEach((k) => {
+        if (k === 'build' && phrases(it.point.examples[0].jp).length < 2) return;
+        out.push(patternTry(k, it, lesson, rnd));
+      });
+    });
+    return out;
+  }
+  /* Words interleave: meet one, pick it, then hear the one before and build
+     the one before that, so each item comes back after a gap. */
+  const its = lesson.items;
+  its.forEach((it, i) => {
+    out.push({ kind: 'new', key: it.key, fmt: null });
+    out.push(wordTry('pick', it, lesson, sheet, rnd));
+    if (i >= 1) out.push(wordTry('hear', its[i - 1], lesson, sheet, rnd));
+    if (i >= 2) out.push(wordTry('build', its[i - 2], lesson, sheet, rnd));
+  });
+  const n = its.length;
+  if (n >= 1) out.push(wordTry('hear', its[n - 1], lesson, sheet, rnd));
+  if (n >= 2) out.push(wordTry('build', its[n - 2], lesson, sheet, rnd));
+  if (n >= 1) out.push(wordTry('build', its[n - 1], lesson, sheet, rnd));
+  return out;
+}
