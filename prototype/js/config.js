@@ -59,9 +59,9 @@ const COACH_NAV = [
    study commitment is still an ordinary habit underneath, so Profile and
    Progress keep working, but the front door is about one exam. */
 const STUDENT_NAV = [
-  { id: 'study',       href: '#/study',        icon: 'habits',    label: 'Tonight' },
-  { id: 'studyGoals',  href: '#/study/goals',  icon: 'goal',      label: 'Goals' },
-  { id: 'studySheets', href: '#/study/sheets', icon: 'library',   label: 'Sheets' },
+  { id: 'study',        href: '#/study',         icon: 'habits',    label: 'Today' },
+  { id: 'studyGoals',   href: '#/study/goals',   icon: 'goal',      label: 'Goals' },
+  { id: 'studyLibrary', href: '#/study/library', icon: 'library',   label: 'Library' },
   { id: 'studyGroups', href: '#/study/groups', icon: 'community', label: 'Groups' },
   { id: 'profile',     href: '#/profile',      icon: 'person',    label: 'You' },
 ];
@@ -315,6 +315,15 @@ const ROUTE_FLAGS = {
   '/study/when': 'studyReminders',
   '/study/groups': 'studyGroups',
   '/study/group/:id': 'studyGroups',
+  '/study/library': 'studySheet',
+  '/study/library/:view': 'studySheet',
+  '/study/search': 'studySheet',
+  '/study/search/:q': 'studySheet',
+  '/study/parts/:id': 'studySheet',
+  '/study/item/:key': 'studySheet',
+  '/study/discuss': 'studySheet',
+  '/study/guide': 'studySheet',
+  '/study/start': 'studySheet',
 };
 
 /** Is this route's capability on in the active configuration? */

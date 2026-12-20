@@ -69,7 +69,7 @@ export function render(params, asFrontDoor) {
 
   return String(html`
     <div class="page page--read">
-      ${asFrontDoor ? '' : html`<a class="page-back" href="#/study">${icon('arrow-back', 'icon--sm')} Tonight</a>`}
+      ${asFrontDoor ? '' : html`<a class="page-back" href="#/study">${icon('arrow-back', 'icon--sm')} Today</a>`}
       <header class="page-head">
         <div class="page-head__text">
           <h1 class="t-h1">${editing ? 'Change your study time' : 'When will you study?'}</h1>

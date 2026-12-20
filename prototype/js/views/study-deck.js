@@ -21,7 +21,7 @@ import { itemLabel, itemKey, kindWord } from './study-tonight.js';
 
 export const meta = {
   title: 'Lessons',
-  nav: 'studySheets',
+  nav: 'studyLibrary',
   level: 1,
 };
 
@@ -86,7 +86,7 @@ export function render(params) {
 
   return String(html`
     <div class="page page--study">
-      <a class="page-back" href="#/study">${icon('arrow-back', 'icon--sm')} Tonight</a>
+      <a class="page-back" href="#/study">${icon('arrow-back', 'icon--sm')} Today</a>
       <header class="page-head">
         <div class="page-head__text">
           <p class="t-label t-muted">${deck.course} · exam in ${plural(store.daysToExam(deck), 'day')}</p>

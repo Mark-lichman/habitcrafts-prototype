@@ -2164,7 +2164,9 @@ export function jpLessonSummary(lesson) {
      · each sheet is cut into short lessons, in sheet order, aimed at the
        10 to 15 minute guideline (D2), never split mid-pattern
      · each item has a tree stage: seed (Not met), leaves (Learning), bud
-       (left Learning), petals (checks), blossom (Mastered) (D6)
+       (left Learning), petals (checks), blossom (Mastered) (D6). Since
+       2026-12-19 the screens draw them as seed, sapling, young tree, fruit
+       and full tree; the keys stay.
      · home suggests the oldest unfinished lesson (D11)
 
    STATIC ON PURPOSE. Everything here is a selector. A lesson session keeps
@@ -2452,4 +2454,69 @@ export function lessonTries(id) {
   if (n >= 2) out.push(wordTry('build', its[n - 2], lesson, sheet, rnd));
   if (n >= 1) out.push(wordTry('build', its[n - 1], lesson, sheet, rnd));
   return out;
+}
+
+/* ============================================================================
+   NAVIGATION AND JOURNEYS (plan 3 draft, canvas page "Navigation and
+   journeys", 2026-12-19). Search, one item, Discuss with Mari and the
+   one-screen start. Marks and the start choice are the only stored facts;
+   every list here is derived from the lessons tree.
+   ========================================================================= */
+
+/** One lessons-tree item by key, with the lesson it sits in, or null. */
+export function learnItem(key) {
+  for (const l of ltData().lessons) {
+    const it = l.items.find((x) => x.key === key);
+    if (it) return { item: it, lesson: l };
+  }
+  return null;
+}
+
+/** Items whose Japanese or English contains the query. Words first, then
+    patterns, at most `limit`. An empty query finds nothing. */
+export function searchItems(query, limit = 30) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return [];
+  const out = [];
+  ltData().lessons.forEach((l) => l.items.forEach((it) => {
+    const jp = normKana(it.jp).toLowerCase();
+    const en = String(it.en || '').toLowerCase();
+    if (jp.includes(q) || en.includes(q)) out.push({ item: it, lesson: l });
+  }));
+  out.sort((a, b) => (a.item.kind === b.item.kind ? 0 : a.item.kind === 'word' ? -1 : 1));
+  return out.slice(0, limit);
+}
+
+/** Goal skills whose title contains the query: the topics search shows. */
+export function searchSkills(query) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return [];
+  const g = goalBranches();
+  return g ? g.skills.filter((s) => s.title.toLowerCase().includes(q)) : [];
+}
+
+/** Is this item marked for Discuss with Mari? */
+export function isDiscussed(key) {
+  return (state.discussMarks || []).some((m) => m.key === key);
+}
+
+/** Mark or unmark an item for the next class. `from` says where. */
+export function toggleDiscuss(key, from = '') {
+  if (!state.discussMarks) state.discussMarks = [];
+  const i = state.discussMarks.findIndex((m) => m.key === key);
+  if (i >= 0) state.discussMarks.splice(i, 1);
+  else state.discussMarks.push({ key, from, at: iso(today()) });
+  commit({ type: 'discuss', key });
+}
+
+/** The marked items, oldest mark first, each with its item and lesson. */
+export function discussList() {
+  return (state.discussMarks || []).map((m) => Object.assign({}, m, learnItem(m.key))).filter((m) => m.item);
+}
+
+/** The one-screen start: what the learner chose, or null before it. */
+export function studyStart() { return state.studyStart || null; }
+export function startStudy(pick) {
+  state.studyStart = { pick, at: iso(today()) };
+  commit({ type: 'study-start', pick });
 }
