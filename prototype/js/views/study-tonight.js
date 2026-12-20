@@ -27,10 +27,12 @@ import { flag } from '../config.js';
 import { html, icon, on, cls, plural } from '../ui.js';
 import * as when from './study-commit.js';
 import { movesPanel } from './study-quest.js';
+import { stageIcon, stageChip } from './study-run.js';
+import * as start from './study-start.js';
 import { today } from '../data.js';
 
 export const meta = {
-  title: 'Tonight',
+  title: 'Today',
   nav: 'study',
   level: 0,
 };
@@ -284,12 +286,15 @@ function goalTonight(habit) {
         <h2 id="lesson-h" class="t-label">One lesson to grow</h2>
         <p class="lt-home__title">${next.label}</p>
         <p class="t-body-sm t-muted">${store.learnSheet(next.sheetId).title} · ${plural(next.items.length, next.kind === 'words' ? 'word' : 'pattern')} · about ${plural(next.minutes, 'min', '')} · not started</p>
-        <p class="t-body-sm t-muted">A lesson plants new items and fills Learning leaves. Daily practice runs the checks.</p>
+        <p class="t-body-sm t-muted">Picked from your oldest unfinished lesson.</p>
         <div class="study-panel__actions">
-          <a class="btn btn--primary btn--sm" href="#/study/run/${next.id}">${icon('play', 'icon--sm')} Start the lesson</a>
-          <a class="btn btn--ghost btn--sm" href="#/study/tree">Choose another</a>
+          <a class="btn btn--primary btn--sm" href="#/study/run/${next.id}">${icon('play', 'icon--sm')} Start lesson</a>
+          <a class="btn btn--secondary btn--sm" href="#/study/parts/${next.id}">All 5 parts</a>
+          <a class="btn btn--ghost btn--sm" href="#/study/library">Choose another</a>
         </div>
       </section>` : '';
+  const water = (l.practice || 0) + (l.keep || 0);
+  const marked = store.discussList().length;
   const extras = store.extraLessonsToday();
   const more = done ? store.goalLesson(quest, { extra: true }) : null;
   const hero = done ? html`
@@ -300,13 +305,17 @@ function goalTonight(habit) {
         ${habit ? html`<p class="hero__body t-body-sm">Tomorrow: ${habit.prompt || 'your usual time'}, around ${habit.time}.</p>` : ''}
       </section>` : html`
       <section class="hero study-hero" aria-labelledby="tonight-h">
-        <p class="hero__label t-label">Daily practice · ${plural(l.minutes, 'minute')}, then you are done</p>
-        <h2 id="tonight-h" class="study-hero__title">Japanese: ${plural(l.cards.length, 'card')}</h2>
-        <p class="hero__body t-body">${parts.join(', ')}</p>
+        <p class="hero__label t-label">Daily practice · about ${plural(l.minutes, 'min', '')}</p>
+        <div class="nj-waterrow">
+          <h2 id="tonight-h" class="study-hero__title">${water} to water, ${l.fresh} to plant</h2>
+          <button type="button" class="icon-btn nj-info" data-open-info aria-label="What water and plant mean">${icon('info')}</button>
+        </div>
+        <p class="hero__body t-body">${plural(water, 'review')} of things you know${l.keep ? ', ' + l.keep + ' of them surprise checks' : ''}. ${l.fresh} new from your lessons. ${plural(l.cards.length, 'card')} in all.</p>
         <p class="hero__body t-body-sm">${habit
           ? html`${icon('clock', 'icon--sm')} ${habit.prompt || 'Tonight'}, around ${habit.time}`
-          : 'You have not picked a time yet. Start now, or pick one after.'}</p>
-        <a class="btn btn--gold study-hero__go" href="#/study/lesson">${icon('play', 'icon--sm')} Start, ${plural(l.minutes, 'min', '')}</a>
+          : 'You have not picked a time yet. Start now, or pick one in Goals.'}</p>
+        <a class="btn btn--gold study-hero__go" href="#/study/lesson">${icon('play', 'icon--sm')} Start practice</a>
+        ${marked ? html`<a class="nj-herolink" href="#/study/discuss">Discuss with Mari · ${marked}</a>` : ''}
       </section>`;
   const moreCard = more && more.cards.length ? html`
         <section class="card study-panel gl-more" aria-labelledby="more-h">
@@ -319,14 +328,16 @@ function goalTonight(habit) {
     <div class="page page--study">
       <header class="page-head">
         <div class="page-head__text">
-          <h1 class="t-h1">Tonight</h1>
           <p class="page-head__sub t-body">${today().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+          <h1 class="t-h1">Today</h1>
         </div>
+        <a class="icon-btn nj-searchbtn" href="#/study/search" aria-label="Search words and patterns">${icon('search')}</a>
       </header>
       <div class="study-split">
         <div class="study-split__main">
           ${hero}
           ${lessonCard}
+          ${treeCard()}
           ${done ? movesPanel() : ''}
           ${done ? moreCard : ''}
         </div>
@@ -339,7 +350,39 @@ function goalTonight(habit) {
           </section>
         </aside>
       </div>
+      ${done ? '' : infoSheet(water, l.fresh, l.keep)}
     </div>`;
+}
+
+/* Your tree on Today (canvas board NJToday): the five stage counts, each
+   beside its plain name, with an "i" to How your tree grows. */
+function treeCard() {
+  const c = store.gardenCounts();
+  return html`
+    <section class="card study-panel" aria-labelledby="tree-h">
+      <div class="nj-cardhead">
+        <h2 id="tree-h" class="t-label">Your tree</h2>
+        <a class="icon-btn nj-info" href="#/study/guide" aria-label="How your tree grows">${icon('info')}</a>
+        <a class="text-link nj-cardhead__end" href="#/study/tree">See your tree ${icon('arrow', 'icon--sm')}</a>
+      </div>
+      <ul class="lt-stagecount">
+        ${store.STAGES.map((st) => html`<li>${stageIcon(st)}${stageChip(st)} <strong>${c[st]}</strong></li>`)}
+      </ul>
+    </section>`;
+}
+
+/* The "i" on the practice card opens this note as a modal dialog. Closing
+   it returns focus to the "i" (the browser does this for showModal). */
+function infoSheet(water, plant, checks) {
+  return html`
+    <dialog class="nj-sheet" data-info aria-labelledby="info-h">
+      <h2 id="info-h" class="t-h3">Water and plant</h2>
+      <p class="t-body"><strong>Water</strong> is a review of something you know. "${water} to water" means ${plural(water, 'review')} ${water === 1 ? 'is' : 'are'} due today${checks ? ', and ' + checks + ' of them ' + (checks === 1 ? 'is a surprise check' : 'are surprise checks') : ''}.</p>
+      <p class="t-body"><strong>Plant</strong> is a new item from a lesson you started. "${plant} to plant" means ${plural(plant, 'new item')} today.</p>
+      <p class="t-body-sm t-muted">Get a review right with no help and one of its leaves fills.</p>
+      <a class="text-link" href="#/study/guide">How your tree grows ${icon('chev-right', 'icon--sm')}</a>
+      <button type="button" class="btn btn--secondary" data-close-info>Close</button>
+    </dialog>`;
 }
 
 /* --------------------------------------------------------------------------
@@ -349,8 +392,9 @@ function goalTonight(habit) {
 export function render() {
   if (!flag('studySheet')) return String(unavailable());
   const habit = store.studyHabit();
-  if (!habit && flag('studyReminders')) return when.render({}, true);
   const deck = store.activeDeck();
+  if (gate() === 'start') return start.render();
+  if (gate() === 'when') return when.render({}, true);
   if (!deck) return String(goalTonight(habit) || noDeck(habit));
 
   const tonight = store.studyTonight(deck);
@@ -407,11 +451,22 @@ function unavailable() {
 
 let noteTimer = null;
 
+/* Which first-run screen Today shows, if any (canvas board NJStart). A
+   learner with no study time and no exam sheet gets the one question, What
+   will you study?, and the study time waits. An exam sheet still asks for a
+   time first, as before. */
+function gate() {
+  if (store.studyHabit()) return null;
+  if (!store.activeDeck()) return store.studyStart() ? null : 'start';
+  return flag('studyReminders') ? 'when' : null;
+}
+
 export function mount(root) {
   /* Before a study time exists this screen IS the "when will you study?"
      screen, so it borrows that view's handlers. Saving navigates away, so the
      two sets of handlers never share a root. */
-  if (!store.studyHabit() && flag('studyReminders')) return when.mount(root);
+  if (gate() === 'start') return start.mount(root);
+  if (gate() === 'when') return when.mount(root);
   /* Bound once per root (see create.js): mount() runs again on every refresh. */
   if (!root.__hcStudyTonightBound) {
     root.__hcStudyTonightBound = true;
@@ -422,6 +477,14 @@ export function mount(root) {
       n.hidden = false;
       clearTimeout(noteTimer);
       noteTimer = setTimeout(() => { const m = note(); if (m) m.hidden = true; }, 6000);
+    });
+    on(root, 'click', '[data-open-info]', () => {
+      const d = root.querySelector('[data-info]');
+      if (d && d.showModal) d.showModal();
+    });
+    on(root, 'click', '[data-close-info]', () => {
+      const d = root.querySelector('[data-info]');
+      if (d) d.close();
     });
     on(root, 'click', '[data-close-note]', () => {
       const n = note();

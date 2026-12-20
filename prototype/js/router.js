@@ -112,6 +112,16 @@ const ROUTES = [
      HabitCrafts plan docs/plans/2026-12-16-lessons-and-learning-tree.md */
   { path: '/study/tree',             load: () => import('./views/study-tree.js') },
   { path: '/study/run/:id',          load: () => import('./views/study-run.js') },
+  /* Navigation and journeys (canvas 2026-12-19). */
+  { path: '/study/library',          load: () => import('./views/study-library.js') },
+  { path: '/study/library/:view',    load: () => import('./views/study-library.js') },
+  { path: '/study/search',           load: () => import('./views/study-search.js') },
+  { path: '/study/search/:q',        load: () => import('./views/study-search.js') },
+  { path: '/study/parts/:id',        load: () => import('./views/study-parts.js') },
+  { path: '/study/item/:key',        load: () => import('./views/study-item.js') },
+  { path: '/study/discuss',          load: () => import('./views/study-discuss.js') },
+  { path: '/study/guide',            load: () => import('./views/study-guide.js') },
+  { path: '/study/start',            load: () => import('./views/study-start.js') },
 ];
 
 /* The fallback when the URL names no route. It is CONFIGURATION, not a

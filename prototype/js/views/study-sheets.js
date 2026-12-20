@@ -13,7 +13,7 @@ import { html, icon, plural, cls, on } from '../ui.js';
 
 export const meta = {
   title: 'Sheets',
-  nav: 'studySheets',
+  nav: 'studyLibrary',
   level: 0,
 };
 

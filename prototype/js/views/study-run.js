@@ -128,32 +128,48 @@ function advance(r) {
 }
 
 /* --------------------------------------------------------------------------
-   THE TREE: one small plant per item, drawn from its growth.
+   THE TREE: one small tree per item, drawn from its growth.
+     seed      a seed in the ground (Not met)
+     sapling   a thin trunk and four leaves, one per format (Learning)
+     young     a full crown in a gold ring (Left Learning)
+     fruit     the crown with three fruit, one per surprise check (In checks)
+     full      a wide crown, roots and all three fruit ripe (Mastered)
+   The stage keys in the store stay seed, leaves, bud, petals, blossom.
 -------------------------------------------------------------------------- */
 
-function plantSvg(g) {
+const CROWN = [[16, 25, 8], [32, 25, 8], [24, 15, 10], [24, 25, 9]];
+const CROWN_FULL = [[12, 24, 9], [36, 24, 9], [24, 13, 12], [24, 25, 11], [16, 16, 8], [32, 16, 8]];
+const FRUIT = [[17, 26], [31, 26], [24, 14]];
+const SAPLING_LEAVES = [['Pick', 16, 30], ['Hear', 32, 30], ['Write', 17, 18], ['Say', 31, 18]];
+
+export function plantSvg(g) {
   const st = g.stage;
   const leaf = (f) => {
     const n = g.t[f] || 0;
-    return n >= store.TICKS_NEEDED[f] ? 'lt-leaf is-full' : n > 0 ? 'lt-leaf is-part' : 'lt-leaf';
+    return n >= store.TICKS_NEEDED[f] ? 'lt-tleaf is-full' : n > 0 ? 'lt-tleaf is-part' : 'lt-tleaf';
   };
-  const grown = st !== 'seed';
-  const petals = st === 'blossom' ? 5 : st === 'petals' ? [0, 2, 3, 4][Math.min(g.checks, 3)] : 0;
+  const ripe = st === 'blossom' ? 3 : st === 'petals' ? Math.min(g.checks || 0, 3) : 0;
+  const crown = (cs) => cs.map(([x, y, r]) => html`<circle class="lt-crown" cx="${x}" cy="${y}" r="${r}"></circle>`);
   return html`
     <svg class="lt-plant" viewBox="0 0 48 48" aria-hidden="true">
-      ${grown ? '' : html`<ellipse class="lt-seed" cx="24" cy="38" rx="5" ry="3.5"></ellipse>`}
-      ${grown ? html`
-        <path class="lt-stem" d="M24 44 V12"></path>
-        <path class="${leaf('Pick')}" d="M24 38 C16 38 11 33 11 28 C18 28 23 32 24 38Z"></path>
-        <path class="${leaf('Hear')}" d="M24 33 C32 33 37 28 37 23 C30 23 25 27 24 33Z"></path>
-        <path class="${leaf('Write')}" d="M24 27 C17 27 13 23 13 18 C19 18 23 21 24 27Z"></path>
-        <path class="${leaf('Say')}" d="M24 22 C31 22 35 18 35 13 C29 13 25 16 24 22Z"></path>` : ''}
-      ${st === 'bud' ? html`<ellipse class="lt-bud" cx="24" cy="9" rx="5" ry="7.5"></ellipse>` : ''}
-      ${st === 'petals' || st === 'blossom' ? html`<g>
-        ${[0, 72, 144, 216, 288].map((a, i) => html`<ellipse class="${cls('lt-petal', i < petals && 'is-on')}" cx="24" cy="4.5" rx="4" ry="6" transform="rotate(${a} 24 11)"></ellipse>`)}
-        <circle class="lt-bud" cx="24" cy="11" r="3"></circle></g>` : ''}
+      ${st === 'seed' ? html`<ellipse class="lt-seed" cx="24" cy="38" rx="5" ry="3.5"></ellipse>
+        <path class="lt-sprout" d="M24 34 C24 30 27 28 29 28"></path>` : ''}
+      ${st === 'leaves' ? html`<path class="lt-trunk" d="M22.5 44 L23.25 14 H24.75 L25.5 44 Z"></path>
+        <path class="lt-twig" d="M24 32 L19 29 M24 32 L29 29 M24 21 L20 18.5 M24 21 L28 18.5"></path>
+        ${SAPLING_LEAVES.map(([f, x, y]) => html`<ellipse class="${leaf(f)}" cx="${x}" cy="${y}" rx="6" ry="5"></ellipse>`)}` : ''}
+      ${st === 'blossom' ? html`<path class="lt-twig" d="M22 43 C19 43.5 16 44 13 44.5 M26 43 C29 43.5 32 44 35 44.5"></path>
+        <path class="lt-trunk" d="M21.75 44 L22.9 24 H25.1 L26.25 44 Z"></path>${crown(CROWN_FULL)}` : ''}
+      ${st === 'bud' || st === 'petals' ? html`<path class="lt-trunk" d="M22.4 44 L23.2 22 H24.8 L25.6 44 Z"></path>${crown(CROWN)}` : ''}
+      ${st === 'bud' ? html`<circle class="lt-ring" cx="24" cy="21" r="15.5"></circle>` : ''}
+      ${st === 'petals' || st === 'blossom' ? FRUIT.map(([x, y], i) => html`<circle class="${cls('lt-fruit', i < ripe && 'is-on')}" cx="${x}" cy="${y}" r="3.2"></circle>`) : ''}
       <path class="lt-ground" d="M8 44.5 H40"></path>
     </svg>`;
+}
+
+/** The stage's own tree, for a legend: a full sapling, a first fruit. */
+export function stageIcon(stage) {
+  const t = stage === 'leaves' ? { Pick: 1, Hear: 3, Write: 1, Say: 0 } : Object.assign({}, store.TICKS_NEEDED);
+  return plantSvg({ stage, t, checks: stage === 'petals' ? 1 : 0 });
 }
 
 export function stageChip(stage) {
@@ -409,7 +425,7 @@ function endCard(r) {
         ? 'A repeat changes no tick and no check. Daily practice is where the tree grows next.'
         : 'Most leaves need 3 ticks on 3 days, so daily practice fills them from tomorrow. Surprise checks happen only in practice.'}</div>
       <p class="t-body-sm t-muted">This preview is static. Leaving the lesson drops these gains. In the app, the first run's end is recorded.</p>
-      <a class="btn btn--primary btn--block" href="#/study">Back to Tonight</a>
+      <a class="btn btn--primary btn--block" href="#/study">Back to Today</a>
       <a class="lt-link lt-link--center" href="#/study/tree">Your tree</a>
     </div>`;
 }
@@ -440,7 +456,10 @@ export function render(params = {}) {
         <section class="lt-run__session pcard">
           ${r.end ? endCard(r) : html`
             <div class="pcard__inner lt-card">
-              <p class="lt-kicker">${TRY_LABEL[tr.kind]} · ${it.kind === 'pattern' ? 'Pattern' : 'Word'}${tr.fmt ? '' : ' · plants a seed'}</p>
+              <div class="nj-cardhead">
+                <p class="lt-kicker">${TRY_LABEL[tr.kind]} · ${it.kind === 'pattern' ? 'Pattern' : 'Word'}${tr.fmt ? '' : ' · plants a seed'}</p>
+                ${discussToggle(it, r.lesson)}
+              </div>
               ${skillStrip(r.grow.get(tr.key))}
               ${tryBody(r, tr, it)}
               ${verdict(r, tr, it)}
@@ -451,6 +470,16 @@ export function render(params = {}) {
     </div>`);
 }
 
+
+/* Discuss with Mari on a lesson card (canvas board NJMap, task 9): the same
+   toggle practice cards have. It writes a mark to the store; the run itself
+   stays module state, so the re-render that follows keeps the card. */
+function discussToggle(it, lesson) {
+  const marked = store.isDiscussed(it.key);
+  return html`<button type="button" class="${cls('nj-discuss', 'nj-cardhead__end', marked && 'is-on')}" aria-pressed="${marked ? 'true' : 'false'}"
+    aria-label="${marked ? 'Unmark ' : 'Mark for Discuss with Mari: '}${it.jp}" data-discuss-run="${it.key}"
+    data-from="lesson ${lesson.label.replace(/^(Lesson|Grammar) /, '')}">${marked ? icon('tick', 'icon--sm') : ''}${marked ? 'Marked' : 'Discuss'}</button>`;
+}
 
 function answer(r, right, extra) {
   const tr = r.tries[r.at];
@@ -468,6 +497,7 @@ export function mount(root) {
     root.__hcRunBound = true;
     const live = () => (run && !run.end ? run : null);
     on(root, 'click', '[data-say]', (e, el) => speak(el.getAttribute('data-say')));
+    on(root, 'click', '[data-discuss-run]', (e, el) => store.toggleDiscuss(el.getAttribute('data-discuss-run'), el.getAttribute('data-from') || ''));
     on(root, 'click', '[data-gotit]', () => {
       const r = live(); if (!r) return;
       const g = plant(r, r.tries[r.at]);

@@ -12,7 +12,7 @@ import { html, icon, cls, on } from '../ui.js';
 
 export const meta = {
   title: 'Lesson sheet',
-  nav: 'studySheets',
+  nav: 'studyLibrary',
   level: 1,
 };
 

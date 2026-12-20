@@ -236,7 +236,7 @@ function doneCard(s) {
       <div class="pcard__inner">
         <h2 class="pcard__title">Extra practice done. ${r ? r.right + ' of ' + r.cards + ' right.' : ''}</h2>
         <p class="pcard__body">It counts toward Learning, like the daily lesson.</p>
-        <div class="pcard__actions"><a class="btn btn--primary" href="#/study">Back to Tonight</a></div>
+        <div class="pcard__actions"><a class="btn btn--primary" href="#/study">Back to Today</a></div>
       </div>
     </li>`;
   }

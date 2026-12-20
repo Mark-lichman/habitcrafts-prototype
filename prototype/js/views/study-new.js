@@ -20,7 +20,7 @@ import { html, icon, on, cls, plural } from '../ui.js';
 
 export const meta = {
   title: 'New sheet',
-  nav: 'studySheets',
+  nav: 'studyLibrary',
   level: 1,
 };
 
@@ -121,7 +121,7 @@ export function render() {
   const building = draft.stage === 'building';
   return String(html`
     <div class="page">
-      <a class="page-back" href="#/study">${icon('arrow-back', 'icon--sm')} Tonight</a>
+      <a class="page-back" href="#/study">${icon('arrow-back', 'icon--sm')} Today</a>
       <header class="page-head">
         <div class="page-head__text">
           <h1 class="t-h1">${building ? 'Making your lessons' : 'Bring a study sheet'}</h1>
